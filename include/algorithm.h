@@ -68,6 +68,13 @@ bool bfs(Graph &graph, int source, int destination, stack<int> &path) {
                 visited[neighbour] = true;
                 parent[neighbour] = place;
                 q.push(neighbour);
+
+                 if (neighbour == destination) {
+                 buildPath(parent, destination, path);
+                 delete[] visited;
+                 delete[] parent;
+                 return true;
+                }
             }
             road = road->next;
         }
