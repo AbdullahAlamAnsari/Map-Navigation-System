@@ -1,0 +1,165 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Campus Navigation – DSA Visualizer</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2233;--mut:#6b7390;--line:#d9ddea;--acc:#6d4aff;--bfs:#f59e0b;--dj:#16a34a;--red:#e11d48}
+@media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#181c29;--ink:#e8ebf5;--mut:#98a0bd;--line:#2b3148}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:24px 28px 4px}h1{margin:0;font-size:23px}header p{margin:4px 0 0;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);gap:20px;padding:18px 28px 36px}
+@media(max-width:920px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+select,button,textarea,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+svg{width:100%;height:auto;display:block}.w{font-size:10px;fill:var(--mut);text-anchor:middle}
+.n{font-size:11px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.l{font-size:11px;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px;pointer-events:none}
+.res h3{margin:18px 0 6px;font-size:15px}.res h3:first-child{margin-top:0}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;color:#fff;margin-right:6px}
+.route{margin:6px 0 14px;padding:10px 14px;border-left:4px solid var(--line);background:var(--bg);border-radius:6px}
+.mut{color:var(--mut);font-size:13px}.dim{opacity:.4}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.node{display:inline-block;margin:2px 0;padding:0 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+textarea{width:100%;height:120px;font:12px/1.4 ui-monospace,monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+</style></head><body>
+<header><h1>🗺️ Smart Campus Navigation System</h1>
+<p>Live visualizer of your C++ DSA project: same graph, same algorithms, same pre-built dataset. Click two places on the map to set From and To.</p></header>
+<main>
+<section class="card"><div class="bar">
+<label>From<select id="f"></select></label><label>To<select id="t"></select></label>
+<span class="mut" id="stats"></span></div>
+<svg id="map" viewBox="0 0 940 590"></svg>
+<div class="legend"><span><b style="color:var(--bfs)">· · ·</b> BFS (fewest stops)</span><span><b style="color:var(--dj)">━</b> Dijkstra (shortest metres)</span><span><b style="color:var(--red)">●</b> unreachable</span><span>numbers on dots = visit order / rank</span></div></section>
+<section class="card"><div class="tabs" id="tabs"></div><div class="bar" id="ctl"></div><div class="res" id="res"></div></section>
+</main>
+<script>
+const DATA={places:`# id|name|type|active(1/0)|x|y      (x,y are only used by the UI map)
+0|Main Gate|gate|1|60|290
+1|Admin Block|office|1|210|290
+2|Library|library|1|310|170
+3|Academic Block A|school|1|340|290
+4|Academic Block B|school|1|480|170
+5|Cafeteria|cafe|1|430|410
+6|Mosque|mosque|1|530|500
+7|Medical Center|hospital|1|820|420
+8|Bank Branch|bank|1|200|440
+9|ATM Kiosk|bank|1|310|450
+10|Boys Hostel|hostel|1|660|400
+11|Girls Hostel|hostel|1|800|270
+12|Sports Complex|sports|1|730|530
+13|Auditorium|hall|1|640|240
+14|Computer Lab|lab|1|410|90
+15|Parking|parking|1|70|150
+16|Dispensary|hospital|1|880|520
+17|Old Workshop|workshop|0|0|0
+18|Staff Colony|housing|1|70|510
+19|Staff Mosque|mosque|1|170|545`,roads:`# placeA placeB distance_in_meters   (roads are two-way)
+0 8 900
+0 1 200
+1 8 300
+0 15 120
+15 1 260
+1 2 250
+1 3 180
+1 9 280
+2 3 150
+2 14 140
+3 4 160
+3 5 220
+4 14 130
+4 13 260
+5 6 190
+5 9 170
+5 10 350
+6 10 210
+10 11 400
+10 12 450
+11 7 300
+7 16 100
+12 13 380
+13 7 500
+18 19 150
+# skipped on purpose: place 17 is inactive, so this road is rejected
+17 1 400`};
+const INF=1e9,COL={gate:'#64748b',office:'#0ea5e9',library:'#8b5cf6',school:'#6366f1',cafe:'#f97316',mosque:'#059669',hospital:'#e11d48',bank:'#ca8a04',hostel:'#0d9488',sports:'#65a30d',hall:'#c026d3',lab:'#2563eb',parking:'#78716c',housing:'#a16207',workshop:'#94a3b8'};
+/* ===== LOADER (mirrors include/DataLoader.h) ===== */
+function loadCampus(pt,rt){const places=[],adj=[],log=[];
+ pt.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]=='#')return;const[i,name,type,act,x,y]=l.split('|'),id=+i;
+  if(places[id]){log.push('skipped place '+id);return}places[id]={id,name,type,active:act!='0',x:+x,y:+y};adj[id]=[]});
+ for(let i=0;i<places.length;i++)if(!places[i]){places[i]={id:i,name:'',type:'',active:false};adj[i]=[]}
+ const R=Math.max(1,places.length);places.forEach(p=>{if(p.active&&isNaN(p.x)){const a=2*Math.PI*p.id/R;p.x=470+380*Math.cos(a);p.y=295+240*Math.sin(a)}});
+ rt.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]=='#')return;const[a,b,d]=l.split(/\s+/).map(Number),ok=v=>places[v]&&places[v].active;
+  const why=!ok(a)||!ok(b)?'place does not exist':a==b?'needs two different places':!(d>0)?'distance must be > 0':adj[a].some(e=>e.to==b)?'road already exists':'';
+  if(why){log.push(`skipped road ${a}-${b}: ${why}`);return}
+  adj[a].unshift({to:b,d});adj[b].unshift({to:a,d})}); /* unshift = LinkedList::insert at the front */
+ return{places,adj,log}}
+/* ===== ALGORITHMS (mirror include/algorithm.h) ===== */
+let G;const valid=i=>G.places[i]&&G.places[i].active,nm=i=>valid(i)?G.places[i].name:'(unknown)';
+const rebuild=(par,t)=>{const s=[];for(let p=t;p!=-1;p=par[p])s.push(p);return s.reverse()}; /* buildPath: stack */
+function bfs(s,t){const n=G.places.length,par=Array(n).fill(-1),vis=Array(n).fill(false),order=[s],q=[s];vis[s]=true;
+ if(s==t)return{path:[s],order};
+ while(q.length){const p=q.shift();for(const e of G.adj[p])if(!vis[e.to]){vis[e.to]=true;par[e.to]=p;order.push(e.to);q.push(e.to);if(e.to==t)return{path:rebuild(par,t),order}}}
+ return{path:null,order}}
+function dijkstra(s){const n=G.places.length,best=Array(n).fill(INF),par=Array(n).fill(-1),order=[],h=[];
+ const push=x=>{h.push(x);let i=h.length-1;while(i&&h[i][0]<h[(i-1)>>1][0]){[h[i],h[(i-1)>>1]]=[h[(i-1)>>1],h[i]];i=(i-1)>>1}},
+ pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m==i)break;[h[i],h[m]]=[h[m],h[i]];i=m}}return top};
+ best[s]=0;push([0,s]);
+ while(h.length){const[d,p]=pop();if(d>best[p])continue;order.push(p);for(const e of G.adj[p]){const nd=d+e.d;if(nd<best[e.to]){best[e.to]=nd;par[e.to]=p;push([nd,e.to])}}}
+ return{best,par,order}}
+const cost=p=>p?p.slice(1).reduce((a,v,i)=>a+G.adj[p[i]].find(e=>e.to==v).d,0):0;
+function dfsRec(s){const vis=new Set(),order=[];(function go(p){vis.add(p);order.push(p);for(const e of G.adj[p])if(!vis.has(e.to))go(e.to)})(s);return order}
+function dfsIter(s){const vis=new Set(),order=[],st=[s];while(st.length){const p=st.pop();if(!vis.has(p)){vis.add(p);order.push(p);for(const e of G.adj[p])if(!vis.has(e.to))st.push(e.to)}}return order}
+const isConnected=(a,b)=>valid(a)&&valid(b)&&dfsRec(a).includes(b);
+const unreachable=s=>{const v=new Set(dfsIter(s));return G.places.filter(p=>p.active&&!v.has(p.id)).map(p=>p.id)};
+let cmp=0;const le=(a,b)=>(cmp++,a.distance<=b.distance),gt=(a,b)=>(cmp++,a.distance>b.distance);
+function insertion(a){for(let i=1;i<a.length;i++){const it=a[i];let j=i-1;while(j>=0&&gt(a[j],it)){a[j+1]=a[j];j--}a[j+1]=it}return a}
+function bubble(a){for(let p=0;p<a.length-1;p++)for(let i=0;i<a.length-1-p;i++)if(gt(a[i],a[i+1]))[a[i],a[i+1]]=[a[i+1],a[i]];return a}
+function merge(a,l=0,r=a.length-1){if(l>=r)return a;const m=(l+r)>>1;merge(a,l,m);merge(a,m+1,r);const t=[];let i=l,j=m+1;
+ while(i<=m&&j<=r)t.push(le(a[i],a[j])?a[i++]:a[j++]);while(i<=m)t.push(a[i++]);while(j<=r)t.push(a[j++]);t.forEach((v,k)=>a[l+k]=v);return a}
+const lastWithin=(a,lo,hi,max)=>{if(lo>hi)return hi;const m=(lo+hi)>>1;return a[m].distance<=max?lastWithin(a,m+1,hi,max):lastWithin(a,lo,m-1,max)};
+/*UI*/
+const $=s=>document.querySelector(s);let f=0,t=8,tab='routes',tm='bfs',ftype='hospital',falgo='auto',fmax=1500,clicks=0,hl;
+const TABS={routes:'Routes',trav:'Traversal',reach:'Reachability',fac:'Facilities',graph:'Graph & Data'};
+const tag=(c,x)=>`<span class="chip" style="background:var(--${c})">${x}</span>`,names=a=>a.map(i=>`<span class="node">${nm(i)}</span>`).join(' → ');
+const opt=(v,x,s)=>`<option value="${v}"${v==s?' selected':''}>${x}</option>`,act=()=>G.places.filter(p=>p.active);
+function fillSel(){const o=a=>act().map(p=>opt(p.id,`${p.id} · ${p.name}`,a)).join('');$('#f').innerHTML=o(f);$('#t').innerHTML=o(t)}
+function pick(i){if(clicks++%2==0)f=i;else t=i;fillSel();render()}
+function draw(){let s='';const P=G.places;
+ act().forEach(p=>G.adj[p.id].forEach(e=>{if(e.to>p.id){const q=P[e.to];s+=`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="var(--line)" stroke-width="2.5"/><text class="w" x="${(p.x+q.x)/2}" y="${(p.y+q.y)/2-4}">${e.d}</text>`}}));
+ hl.paths.forEach(h=>{if(h.p&&h.p.length>1)s+=`<polyline fill="none" stroke="var(--${h.c})" stroke-width="${h.c=='bfs'?6:5}" stroke-dasharray="${h.c=='bfs'?'1 10':''}" stroke-linecap="round" stroke-linejoin="round" points="${h.p.map(i=>P[i].x+','+P[i].y).join(' ')}"/>`});
+ act().forEach(p=>{const sel=p.id==f||p.id==t,ring=hl.ring.has(p.id);
+  s+=`<g onclick="pick(${p.id})" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="16" fill="${hl.red.has(p.id)?'var(--red)':COL[p.type]||'#64748b'}" stroke="${ring?'var(--dj)':sel?'var(--ink)':'var(--card)'}" stroke-width="${ring||sel?4:2.5}"/><text class="n" x="${p.x}" y="${p.y}">${p.id}</text><text class="l" x="${p.x}" y="${p.y+31}">${p.name}${p.id==f?' (from)':p.id==t?' (to)':''}</text>`;
+  if(hl.badge[p.id]!=null)s+=`<circle cx="${p.x+14}" cy="${p.y-14}" r="9" fill="var(--acc)"/><text class="n" x="${p.x+14}" y="${p.y-14}" style="font-size:10px">${hl.badge[p.id]}</text>`;s+='</g>'});
+ $('#map').innerHTML=s}
+function ctl(){const T=[...new Set(act().map(p=>p.type))];
+ $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';ctl();render()">${v}</button>`).join('');
+ $('#ctl').innerHTML=tab=='trav'?['bfs:BFS','rec:DFS (recursive)','iter:DFS (stack)'].map(x=>{const[k,v]=x.split(':');return`<button class="${k==tm?'on':''}" onclick="tm='${k}';ctl();render()">${v}</button>`}).join(''):
+ tab=='fac'?`<label>Facility type<select onchange="ftype=this.value;render()">${T.map(x=>opt(x,x,ftype)).join('')}</select></label><label>Sort<select onchange="falgo=this.value;render()">${[['auto','Auto (≤10 insertion, else merge)'],['insertion','Insertion'],['merge','Merge'],['bubble','Bubble']].map(x=>opt(x[0],x[1],falgo)).join('')}</select></label><label>Max distance: <b id="fm">${fmax}</b> m<input type="range" min="0" max="3000" step="50" value="${fmax}" oninput="fmax=+this.value;$('#fm').textContent=fmax;render()"></label>`:''}
+function render(){hl={paths:[],badge:{},ring:new Set(),red:new Set()};let h='';
+ $('#stats').textContent=`${act().length} places · ${G.adj.reduce((a,l)=>a+l.length,0)/2} roads`;
+ if(tab=='routes'){const b=bfs(f,t),d=dijkstra(f),dp=d.best[t]<INF?rebuild(d.par,t):null;hl.paths=[{p:b.path,c:'bfs'},{p:dp,c:'dj'}];
+  h=`<h3>${tag('bfs','BFS')} Fewest stops</h3><div class="route">${b.path?names(b.path)+`<div class="mut">${b.path.length-1} road(s) · ${cost(b.path)} m</div>`:'No route'}</div>
+  <h3>${tag('dj','Dijkstra')} Shortest distance</h3><div class="route">${dp?names(dp)+`<div class="mut">${dp.length-1} road(s) · ${d.best[t]} m</div>`:'No route'}</div>
+  <p class="mut">${b.path&&dp&&cost(b.path)!=d.best[t]?`BFS saved ${dp.length-b.path.length} stop(s) but costs ${cost(b.path)-d.best[t]} m extra. BFS counts roads, not metres.`:b.path?'Both algorithms agree on this pair.':'Try a different pair (Staff Colony is cut off).'}</p>
+  <p class="mut">Structures: queue (BFS), min-heap (Dijkstra), parent array + stack to rebuild the route.</p>`}
+ if(tab=='trav'){const o=tm=='bfs'?bfs(f,-1).order:tm=='rec'?dfsRec(f):dfsIter(f);o.forEach((i,k)=>hl.badge[i]=k+1);
+  h=`<h3>Visit order from ${nm(f)}</h3><p>${names(o)}</p><p class="mut">${tm=='bfs'?'Queue: level by level, nearest roads first.':tm=='rec'?'Recursion: goes deep first, backtracks when stuck.':'Explicit stack: same idea as recursion, no function calls.'} ${o.length} place(s) reached.</p>`}
+ if(tab=='reach'){const c=isConnected(f,t),u=unreachable(f);u.forEach(i=>hl.red.add(i));
+  h=`<h3>Is ${nm(t)} reachable from ${nm(f)}?</h3><p>${c?'✅ Yes, connected':'❌ No, no road path exists'}</p><h3>Unreachable from ${nm(f)}</h3><p>${u.length?names(u):'Every active place is reachable.'}</p><p class="mut">Uses recursive DFS for isConnected and iterative DFS for listUnreachable.</p>`}
+ if(tab=='fac'){const d=dijkstra(f);let a=act().filter(p=>p.type==ftype&&d.best[p.id]<INF).map(p=>({id:p.id,distance:d.best[p.id]}));
+  cmp=0;const algo=falgo=='auto'?(a.length<=10?'insertion':'merge'):falgo;a=({insertion,merge,bubble})[algo](a);const k=lastWithin(a,0,a.length-1,fmax);
+  a.forEach((x,i)=>{hl.badge[x.id]=i+1;if(i<=k)hl.ring.add(x.id)});
+  h=`<h3>${ftype}s by distance from ${nm(f)}</h3><table><tr><th>#</th><th>Place</th><th>Distance</th></tr>${a.map((x,i)=>`<tr class="${i>k?'dim':''}"><td>${i+1}</td><td>${nm(x.id)}</td><td>${x.distance} m</td></tr>`).join('')||'<tr><td colspan=3>None reachable</td></tr>'}</table>
+  <p>Binary search → last within ${fmax} m: <b>index ${k}</b> ${k<0?'(none)':'('+nm(a[k].id)+')'}</p><p class="mut">${algo} sort used ${cmp} comparisons for ${a.length} item(s). Dimmed rows are beyond the limit.</p>`}
+ if(tab=='graph'){h=`<h3>Adjacency list (linked list per place)</h3>${act().map(p=>`<div style="font-size:13px;margin:3px 0"><b>[${p.id}] ${p.name}</b> → ${G.adj[p.id].map(e=>`<span class="node">${e.to}, ${e.d}m</span>`).join(' → ')||'<i>isolated</i>'} → null</div>`).join('')}
+  <h3>Dataset</h3><label>places.txt<textarea id="tp">${DATA.places}</textarea></label><label>roads.txt<textarea id="tr">${DATA.roads}</textarea></label>
+  <p><button onclick="reload($('#tp').value,$('#tr').value)">Load into graph</button> <label style="display:inline-flex">…or open files<input type="file" multiple accept=".txt" onchange="files(this.files)"></label></p><p class="mut" id="log">${G.log.join('<br>')}</p>`}
+ $('#res').innerHTML=h;draw()}
+function reload(p,r){DATA.places=p;DATA.roads=r;G=loadCampus(p,r);f=act()[0].id;t=act()[Math.min(8,act().length-1)].id;fillSel();ctl();render()}
+async function files(fl){let p=DATA.places,r=DATA.roads;for(const x of fl){const s=await x.text();/places/i.test(x.name)?p=s:r=s}reload(p,r)}
+$('#f').onchange=e=>{f=+e.target.value;render()};$('#t').onchange=e=>{t=+e.target.value;render()};
+reload(DATA.places,DATA.roads);
+</script></body></html>
