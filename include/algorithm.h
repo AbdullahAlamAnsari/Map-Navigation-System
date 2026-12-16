@@ -3,6 +3,7 @@
 #include <queue>
 #include <stack>
 #include "Graph.h"
+#include <climits>
 using namespace std;
 
 const int INF = 1000000000;   // "infinity": means not reached yet
@@ -166,36 +167,94 @@ void listUnreachable(Graph &graph, int start) {
 // SHORTEST DISTANCE (backtracking)
 // =============================================================
 
-// Try every road, but follow it only if it gives a SHORTER way
-void explore(Graph &graph, int place, int best[], int parent[]) {
-    ListNode* road = graph.firstRoadOf(place);
-    while (road != nullptr) {
-        int neighbour = road->data.to;
-        int newDistance = best[place] + road->data.distance;
 
-        if (newDistance < best[neighbour]) {
-            best[neighbour] = newDistance;
-            parent[neighbour] = place;
-            explore(graph, neighbour, best, parent);
-        }
-        road = road->next;
-    }
-}
+// =============================================================
+// SHORTEST DISTANCE (DIJKSTRA'S ALGORITHM)
+// =============================================================
 
-// Fills best[] with the distance from source to every place
+// Find shortest distances from source to all other places
 void shortestAll(Graph &graph, int source, int best[], int parent[]) {
+
+    // Step 1: Initialize arrays
     for (int i = 0; i < graph.placeCount; i++) {
         best[i] = INF;
         parent[i] = -1;
     }
-    if (graph.isValidPlace(source)) {
-        best[source] = 0;
-        explore(graph, source, best, parent);
+
+    if (!graph.isValidPlace(source)) return;
+
+    // Step 2: Min-heap
+    // Stores {distance, place ID}
+    priority_queue<
+        pair<int, int>,
+        vector<pair<int, int>>,
+        greater<pair<int, int>>
+    > pq;
+
+    best[source] = 0;
+    pq.push({0, source});
+
+    // Step 3: Process places
+    while (!pq.empty()) {
+
+        int currentDistance = pq.top().first;
+        int place = pq.top().second;
+        pq.pop();
+
+        // Ignore outdated entries
+        if (currentDistance > best[place]) {
+            continue;
+        }
+
+        // Step 4: Explore neighbouring roads
+        ListNode* road = graph.firstRoadOf(place);
+
+        while (road != nullptr) {
+
+            int neighbour = road->data.to;
+            int newDistance = currentDistance + road->data.distance;
+
+            // Step 5: Relaxation
+            if (newDistance < best[neighbour]) {
+
+                best[neighbour] = newDistance;
+                parent[neighbour] = place;
+
+                pq.push({newDistance, neighbour});
+            }
+
+            road = road->next;
+        }
     }
 }
 
-// Gives the total distance, or INF if there is no route
+// Find shortest route between two places
 int shortestRoute(Graph &graph, int source, int destination, stack<int> &path) {
+
+    if (!graph.isValidPlace(source) ||
+        !graph.isValidPlace(destination)) {
+        return INF;
+    }
+
+    int* best = new int[graph.placeCount];
+    int* parent = new int[graph.placeCount];
+
+    shortestAll(graph, source, best, parent);
+
+    int answer = best[destination];
+
+    if (answer != INF) {
+        buildPath(parent, destination, path);
+    }
+
+    delete[] best;
+    delete[] parent;
+
+    return answer;
+}
+
+// Gives the total distance, or INF if there is no route
+int shortestRoute_dis(Graph &graph, int source, int destination, stack<int> &path) {
     if (!graph.isValidPlace(source) || !graph.isValidPlace(destination)) {
         return INF;
     }
