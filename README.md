@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+
+>>>>>>> e5cc80cf508b09776236839797276f8293a7997f
 # 🗺️ Smart Campus Navigation System
 
 ### A C++ Data Structures & Algorithms Project
@@ -5,10 +9,15 @@
 Navigate a connected network of places, discover routes, and find nearby
 facilities using classic graph algorithms.
 
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> e5cc80cf508b09776236839797276f8293a7997f
 ![Language](https://img.shields.io/badge/Language-C%2B%2B-blue?style=for-the-badge&logo=cplusplus)
 ![Focus](https://img.shields.io/badge/Focus-Data%20Structures%20%26%20Algorithms-7c3aed?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Project-Academic%20Project-16a34a?style=for-the-badge)
-:::
+
 
 ---
 
@@ -206,11 +215,20 @@ Through this project, the following concepts are practiced:
 ## 👨‍💻 Author
 
 **Abdullah Alam Ansari**\
-BS Computer Science Student
+**Eihaab Ahmed Rashid**\
+BS Computer Science Students
 
 ---
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> e5cc80cf508b09776236839797276f8293a7997f
 ### Built with C++ • Powered by Data Structures & Algorithms
 
 ⭐ If you find this project interesting, consider giving the repository
 a star!
+<<<<<<< HEAD
+=======
+
+>>>>>>> e5cc80cf508b09776236839797276f8293a7997f
