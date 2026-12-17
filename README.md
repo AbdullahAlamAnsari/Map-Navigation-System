@@ -108,16 +108,22 @@ The project is organized into separate header files so that data
 representation and algorithms remain easier to understand and maintain.
 
 ``` text
-DSA-Project/
+Dsa/
 │
-├── Place.h          # Place, Edge, and User structures
-├── LinkedList.h     # Linked list used for adjacency lists
-├── Graph.h          # Graph representation and road management
-├── Stack.h          # Custom stack implementation
-├── algorithm.h      # Traversal, routing, sorting, and searching
-│
-├── main.cpp         # Program entry point
-└── README.md         # Project documentation
+├── include/
+│   ├── Place.h          # Place, Edge, and User structures
+│   ├── LinkedList.h     # Linked list used for adjacency lists
+│   ├── Graph.h          # Graph representation and road management
+│   ├── stack.h          # Custom stack
+│   ├── queue.h          # Custom queue and min-heap priority queue
+│   ├── algorithm.h      # Traversal, routing, sorting, and searching
+│   └── DataLoader.h     # Loads places.txt and roads.txt
+├── test/test_stage.cpp  # Small test program
+├── demo_load.cpp        # Program entry point
+├── places.txt           # 200 places
+├── roads.txt            # Roads between places
+├── index.html           # Web visualizer
+└── README.md
 ```
 
 *Update this tree if your repository uses different filenames or
@@ -133,11 +139,10 @@ folders.*
 
 ### Compile
 
-If your `main.cpp` includes the project headers and all files are in the
-same directory, compile with:
+Compile from the `Dsa` folder:
 
 ``` bash
-g++ -std=c++11 main.cpp -o navigation
+g++ -std=c++11 -Iinclude demo_load.cpp -o navigation
 ```
 
 ### Run
@@ -153,9 +158,6 @@ g++ -std=c++11 main.cpp -o navigation
 ``` bash
 ./navigation
 ```
-
-If your project uses multiple `.cpp` files, include them in the compile
-command as well.
 
 ## 📌 Example Graph
 

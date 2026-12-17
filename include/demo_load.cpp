@@ -14,7 +14,7 @@ int main() {
     cout << "Loaded " << r.places << " places (" << r.inactive << " inactive), "
          << r.roads << " roads, " << r.skipped << " skipped\n\n";
 
-    stack<int> fewest, shortest;
+    Stack fewest, shortest;
     bfs(graph, 0, 8, fewest);
     cout << "Fewest stops   : "; printRoute(graph, fewest);
     int meters = shortestRoute(graph, 0, 8, shortest);

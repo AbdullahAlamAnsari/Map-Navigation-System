@@ -1,8 +1,8 @@
 #pragma once
 #include <iostream>
-#include <queue>
-#include <stack>
 #include "Graph.h"
+#include "stack.h"
+#include "queue.h"
 #include <climits>
 using namespace std;
 
@@ -20,7 +20,7 @@ struct Facility {             // used for "nearest hospital" etc.
 // parent[x] = the place we came from to reach x (-1 at the start).
 // We walk backwards and push on a stack, so popping gives
 // the route in the correct order.
-void buildPath(int parent[], int destination, stack<int> &path) {
+void buildPath(int parent[], int destination, Stack &path) {
     int place = destination;
     while (place != -1) {
         path.push(place);
@@ -29,11 +29,10 @@ void buildPath(int parent[], int destination, stack<int> &path) {
 }
 
 // Note: "path" is a copy here, so popping does not change the original
-void printRoute(Graph &graph, stack<int> path) {
-    while (!path.empty()) {
-        cout << graph.getName(path.top());
-        path.pop();
-        if (!path.empty()) {
+void printRoute(Graph &graph, Stack path) {
+    while (!path.isEmpty()) {
+        cout << graph.getName(path.pop());
+        if (!path.isEmpty()) {
             cout << " -> ";
         }
     }
@@ -41,7 +40,7 @@ void printRoute(Graph &graph, stack<int> path) {
 }
 
 // ---------- BFS: the route with the FEWEST STOPS ----------
-bool bfs(Graph &graph, int source, int destination, stack<int> &path) {
+bool bfs(Graph &graph, int source, int destination, Stack &path) {
     if (!graph.isValidPlace(source) || !graph.isValidPlace(destination)) {
         return false;
     }
@@ -54,13 +53,12 @@ bool bfs(Graph &graph, int source, int destination, stack<int> &path) {
         parent[i] = -1;
     }
 
-    queue<int> q;
-    q.push(source);
+    Queue q;
+    q.enqueue(source);
     visited[source] = true;
 
-    while (!q.empty()) {
-        int place = q.front();
-        q.pop();
+    while (!q.isEmpty()) {
+        int place = q.dequeue();
 
         ListNode* road = graph.firstRoadOf(place);
         while (road != nullptr) {
@@ -68,7 +66,7 @@ bool bfs(Graph &graph, int source, int destination, stack<int> &path) {
             if (!visited[neighbour]) {
                 visited[neighbour] = true;
                 parent[neighbour] = place;
-                q.push(neighbour);
+                q.enqueue(neighbour);
 
                  if (neighbour == destination) {
                  buildPath(parent, destination, path);
@@ -110,12 +108,11 @@ void dfsRecursive(Graph &graph, int place, bool visited[]) {
 
 // Version 2: we use a stack instead
 void dfsIterative(Graph &graph, int start, bool visited[]) {
-    stack<int> s;
+    Stack s;
     s.push(start);
 
-    while (!s.empty()) {
-        int place = s.top();
-        s.pop();
+    while (!s.isEmpty()) {
+        int place = s.pop();
 
         if (!visited[place]) {
             visited[place] = true;
@@ -185,21 +182,17 @@ void shortestAll(Graph &graph, int source, int best[], int parent[]) {
 
     // Step 2: Min-heap
     // Stores {distance, place ID}
-    priority_queue<
-        pair<int, int>,
-        vector<pair<int, int>>,
-        greater<pair<int, int>>
-    > pq;
+    PriorityQueue pq;
 
     best[source] = 0;
-    pq.push({0, source});
+    pq.enqueue(0, source);
 
     // Step 3: Process places
-    while (!pq.empty()) {
+    while (!pq.isEmpty()) {
 
-        int currentDistance = pq.top().first;
-        int place = pq.top().second;
-        pq.pop();
+        HeapItem item = pq.dequeue();
+        int currentDistance = item.distance;
+        int place = item.place;
 
         // Ignore outdated entries
         if (currentDistance > best[place]) {
@@ -220,7 +213,7 @@ void shortestAll(Graph &graph, int source, int best[], int parent[]) {
                 best[neighbour] = newDistance;
                 parent[neighbour] = place;
 
-                pq.push({newDistance, neighbour});
+                pq.enqueue(newDistance, neighbour);
             }
 
             road = road->next;
@@ -229,7 +222,7 @@ void shortestAll(Graph &graph, int source, int best[], int parent[]) {
 }
 
 // Find shortest route between two places
-int shortestRoute(Graph &graph, int source, int destination, stack<int> &path) {
+int shortestRoute(Graph &graph, int source, int destination, Stack &path) {
 
     if (!graph.isValidPlace(source) ||
         !graph.isValidPlace(destination)) {
@@ -254,7 +247,7 @@ int shortestRoute(Graph &graph, int source, int destination, stack<int> &path) {
 }
 
 // Gives the total distance, or INF if there is no route
-int shortestRoute_dis(Graph &graph, int source, int destination, stack<int> &path) {
+int shortestRoute_dis(Graph &graph, int source, int destination, Stack &path) {
     if (!graph.isValidPlace(source) || !graph.isValidPlace(destination)) {
         return INF;
     }
