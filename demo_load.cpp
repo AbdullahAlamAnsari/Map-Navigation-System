@@ -8,13 +8,11 @@
 using namespace std;
 
 // Total metres of a route (path is a copy, so the caller's stack is untouched)
-int pathMeters(Graph &graph, stack<int> path) {
+int pathMeters(Graph &graph, Stack path) {
     int total = 0;
-    int previous = path.top();
-    path.pop();
-    while (!path.empty()) {
-        int current = path.top();
-        path.pop();
+    int previous = path.pop();
+    while (!path.isEmpty()) {
+        int current = path.pop();
         total += graph.roadLength(previous, current);
         previous = current;
     }
@@ -36,7 +34,7 @@ int main(int argc, char *argv[]) {
     int source = 0, reachable = 0, differ = 0, shown = 0;
     for (int dest = 1; dest < graph.placeCount; dest++) {
         if (!graph.isValidPlace(dest)) continue;
-        stack<int> fewest, shortest;
+        Stack fewest, shortest;
         if (!bfs(graph, source, dest, fewest)) continue;      // not reachable
         shortestRoute(graph, source, dest, shortest);
         reachable++;
