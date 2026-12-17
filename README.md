@@ -1,4 +1,4 @@
-::: {align="center"}
+
 # 🗺️ Smart Campus Navigation System
 
 ### A C++ Data Structures & Algorithms Project
@@ -207,7 +207,7 @@ BS Computer Science Student
 
 ------------------------------------------------------------------------
 
-::: {align="center"}
+
 ### Built with C++ • Powered by Data Structures & Algorithms
 
 ⭐ If you find this project interesting, consider giving the repository
