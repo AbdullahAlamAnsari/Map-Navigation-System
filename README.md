@@ -204,7 +204,7 @@ Through this project, the following concepts are practiced:
 
 **Abdullah Alam Ansari**\
 **Eihaab Ahmed Rashid**\
-BS Computer Science Student
+BS Computer Science Students
 
 ------------------------------------------------------------------------
 
