@@ -1,0 +1,726 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Campus Navigation – DSA Visualizer (200 places)</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2233;--mut:#6b7390;--line:#d9ddea;--acc:#6d4aff;--bfs:#f59e0b;--dj:#16a34a;--red:#e11d48}
+@media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#181c29;--ink:#e8ebf5;--mut:#98a0bd;--line:#2b3148}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:24px 28px 4px}h1{margin:0;font-size:23px}header p{margin:4px 0 0;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);gap:20px;padding:18px 28px 36px}
+@media(max-width:920px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+select,button,textarea,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+svg{width:100%;height:auto;display:block}.w{font-size:10px;fill:var(--mut);text-anchor:middle}
+.n{font-size:11px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.l{font-size:11px;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px;pointer-events:none}
+.res h3{margin:18px 0 6px;font-size:15px}.res h3:first-child{margin-top:0}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;color:#fff;margin-right:6px}
+.route{margin:6px 0 14px;padding:10px 14px;border-left:4px solid var(--line);background:var(--bg);border-radius:6px}
+.mut{color:var(--mut);font-size:13px}.dim{opacity:.4}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.node{display:inline-block;margin:2px 0;padding:0 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+textarea{width:100%;height:120px;font:12px/1.4 ui-monospace,monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+.sc{max-height:230px;overflow:auto;margin-bottom:6px}.pw{font-weight:700;text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px}table.cmp td:not(:first-child),table.cmp th:not(:first-child){text-align:center}
+</style></head><body>
+<header><h1>🗺️ Smart Campus Navigation System</h1>
+<p>Live visualizer of your C++ DSA project: same graph, same algorithms, same pre-built dataset. Click two places on the map to set From and To.</p></header>
+<main>
+<section class="card"><div class="bar">
+<label>From<select id="f"></select></label><label>To<select id="t"></select></label>
+<span class="mut" id="stats"></span><span style="margin-left:auto;display:flex;gap:6px"><button onclick="zoom(.7)">＋</button><button onclick="zoom(1.4)">－</button><button onclick="fit()">Fit</button></span></div>
+<svg id="map" viewBox="0 0 940 590" style="touch-action:none;cursor:grab"></svg>
+<div class="legend"><span><b style="color:var(--bfs)">▬</b> BFS (fewest stops, wide amber)</span><span><b style="color:var(--dj)">▬</b> Dijkstra (shortest metres, thin green)</span><span><b style="color:var(--red)">●</b> unreachable</span><span>scroll = zoom · drag = pan · numbers on dots = visit order / rank</span></div></section>
+<section class="card"><div class="tabs" id="tabs"></div><div class="bar" id="ctl"></div><div class="res" id="res"></div></section>
+</main>
+<script>
+const DATA={places:`# id|name|type|active(1/0)|x|y      (x,y are only used by the UI map)
+0|Main Gate|gate|1|91|77
+1|Lab 1|lab|1|204|64
+2|Academic Block 1|school|1|303|77
+3|Hospital 1|hospital|1|365|74
+4|Mosque 1|mosque|1|483|72
+5|Bank 1|bank|1|592|59
+6|Lab 2|lab|1|703|89
+7|Library 1|library|1|804|73
+8|Lab 3|lab|1|897|79
+9|Mosque 2|mosque|1|1001|93
+10|Parking 1|parking|1|1104|62
+11|Parking 2|parking|1|1179|56
+12|Bank 2|bank|1|1288|56
+13|Office 1|office|1|1362|102
+14|Hospital 2|hospital|1|1487|79
+15|Hall 1|hall|1|1602|57
+16|Parking 3|parking|1|1677|99
+17|Cafe 1|cafe|1|1787|59
+18|Lab 4|lab|1|1857|71
+19|Hostel 1|hostel|1|1976|61
+20|Hostel 2|hostel|1|66|177
+21|Staff House 1|housing|1|166|192
+22|Shop 1|shop|1|260|186
+23|Staff House 2|housing|1|379|161
+24|Sports Ground 1|sports|1|474|166
+25|Lab 5|lab|1|592|160
+26|Shop 2|shop|1|699|164
+27|Parking 4|parking|1|790|202
+28|Parking 5|parking|1|884|187
+29|Shop 3|shop|1|976|181
+30|Parking 6|parking|1|1095|180
+31|Hall 2|hall|1|1158|172
+32|Bank 3|bank|1|1294|185
+33|Academic Block 2|school|1|1388|191
+34|Academic Block 3|school|1|1504|158
+35|Hospital 3|hospital|1|1563|198
+36|Cafe 2|cafe|1|1677|191
+37|Parking 7|parking|1|1786|162
+38|Hostel 3|hostel|1|1860|180
+39|Bank 4|bank|1|1981|168
+40|Shop 4|shop|1|84|280
+41|Shop 5|shop|1|199|256
+42|Lab 6|lab|1|272|293
+43|Academic Block 4|school|1|402|270
+44|Staff House 3|housing|1|471|293
+45|Staff House 4|housing|1|567|257
+46|Cafe 3|cafe|1|698|261
+47|Lab 7|lab|1|762|263
+48|Shop 6|shop|1|900|267
+49|Shop 7|shop|1|957|264
+50|Academic Block 5|school|1|1100|287
+51|Library 2|library|1|1195|295
+52|Academic Block 6|school|1|1256|298
+53|Bank 5|bank|1|1385|288
+54|Cafe 4|cafe|1|1504|266
+55|Academic Block 7|school|1|1604|290
+56|Academic Block 8|school|1|1674|290
+57|Old Workshop 1|workshop|0|1784|303
+58|Parking 8|parking|1|1881|259
+59|Office 2|office|1|2000|280
+60|Hostel 4|hostel|1|89|403
+61|Academic Block 9|school|1|195|373
+62|Cafe 5|cafe|1|290|388
+63|Shop 8|shop|1|366|377
+64|Office 3|office|1|494|386
+65|Library 3|library|1|574|387
+66|Cafe 6|cafe|1|699|362
+67|Lab 8|lab|1|778|390
+68|Sports Ground 2|sports|1|861|394
+69|Academic Block 10|school|1|992|378
+70|Office 4|office|1|1102|385
+71|Hostel 5|hostel|1|1199|380
+72|Library 4|library|1|1256|384
+73|Lab 9|lab|1|1395|397
+74|Cafe 7|cafe|1|1485|362
+75|Staff House 5|housing|1|1570|400
+76|Staff House 6|housing|1|1679|399
+77|Hostel 6|hostel|1|1790|366
+78|Academic Block 11|school|1|1885|362
+79|Shop 9|shop|1|1971|401
+80|Hostel 7|hostel|1|75|463
+81|Shop 10|shop|1|171|483
+82|Mosque 3|mosque|1|259|482
+83|Academic Block 12|school|1|378|485
+84|Shop 11|shop|1|491|500
+85|Staff House 7|housing|1|557|467
+86|Academic Block 13|school|1|694|500
+87|Shop 12|shop|1|762|487
+88|Hall 3|hall|1|876|488
+89|Hostel 8|hostel|1|962|501
+90|Shop 13|shop|1|1089|471
+91|Shop 14|shop|1|1202|499
+92|Mosque 4|mosque|1|1290|484
+93|Shop 15|shop|1|1404|471
+94|Hall 4|hall|1|1465|469
+95|Cafe 8|cafe|1|1581|469
+96|Shop 16|shop|1|1672|502
+97|Hostel 9|hostel|1|1770|503
+98|Shop 17|shop|1|1890|488
+99|Lab 10|lab|1|1981|484
+100|Garden 1|park|1|104|568
+101|Sports Ground 3|sports|1|165|584
+102|Hostel 10|hostel|1|262|584
+103|Office 5|office|1|395|590
+104|Hostel 11|hostel|1|469|593
+105|Hospital 4|hospital|1|600|556
+106|Hostel 12|hostel|1|694|578
+107|Academic Block 14|school|1|803|582
+108|Staff House 8|housing|1|892|572
+109|Hostel 13|hostel|1|970|603
+110|Office 6|office|1|1068|579
+111|Academic Block 15|school|1|1179|558
+112|Bank 6|bank|1|1290|566
+113|Academic Block 16|school|1|1359|585
+114|Parking 9|parking|1|1476|574
+115|Academic Block 17|school|1|1563|561
+116|Lab 11|lab|1|1680|592
+117|Hall 5|hall|1|1802|586
+118|Hostel 14|hostel|1|1895|559
+119|Shop 18|shop|1|1959|580
+120|Office 7|office|1|83|657
+121|Lab 12|lab|1|178|672
+122|Shop 19|shop|1|256|664
+123|Staff House 9|housing|1|403|664
+124|Shop 20|shop|1|500|685
+125|Parking 10|parking|1|587|663
+126|Parking 11|parking|1|675|703
+127|Sports Ground 4|sports|1|777|685
+128|Bank 7|bank|1|881|663
+129|Academic Block 18|school|1|957|693
+130|Hostel 15|hostel|1|1091|661
+131|Cafe 9|cafe|1|1165|678
+132|Cafe 10|cafe|1|1288|674
+133|Old Workshop 2|workshop|0|1391|704
+134|Parking 12|parking|1|1494|658
+135|Staff House 10|housing|1|1569|677
+136|Office 8|office|1|1684|701
+137|Staff House 11|housing|1|1796|678
+138|Shop 21|shop|1|1880|704
+139|Sports Ground 5|sports|1|1983|660
+140|Library 5|library|1|59|763
+141|Parking 13|parking|1|189|792
+142|Staff House 12|housing|1|279|760
+143|Staff House 13|housing|1|358|801
+144|Office 9|office|1|468|783
+145|Academic Block 19|school|1|570|761
+146|Office 10|office|1|680|775
+147|Academic Block 20|school|1|798|760
+148|Bank 8|bank|1|904|778
+149|Mosque 5|mosque|1|992|776
+150|Hall 6|hall|1|1102|765
+151|Bank 9|bank|1|1172|787
+152|Shop 22|shop|1|1273|766
+153|Parking 14|parking|1|1368|784
+154|Sports Ground 6|sports|1|1484|779
+155|Office 11|office|1|1560|801
+156|Sports Ground 7|sports|1|1686|767
+157|Staff House 14|housing|1|1799|787
+158|Bank 10|bank|1|1865|779
+159|Staff House 15|housing|1|1982|788
+160|Shop 23|shop|1|65|897
+161|Old Workshop 3|workshop|0|183|870
+162|Shop 24|shop|1|303|858
+163|Bank 11|bank|1|369|871
+164|Staff House 16|housing|1|473|888
+165|Hall 7|hall|1|570|856
+166|Staff House 17|housing|1|690|867
+167|Hostel 16|hostel|1|758|874
+168|Academic Block 21|school|1|885|867
+169|Hospital 5|hospital|1|1000|874
+170|Academic Block 22|school|1|1091|876
+171|Cafe 11|cafe|1|1189|887
+172|Hostel 17|hostel|1|1304|858
+173|Staff House 18|housing|1|1382|899
+174|Hospital 6|hospital|1|1475|877
+175|Hostel 18|hostel|1|1572|887
+176|Shop 25|shop|1|1694|879
+177|Shop 26|shop|1|1773|892
+178|Hospital 7|hospital|1|1867|867
+179|Mosque 6|mosque|1|1974|864
+180|Academic Block 23|school|1|80|969
+181|Cafe 12|cafe|1|169|995
+182|Cafe 13|cafe|1|263|961
+183|Bank 12|bank|1|379|968
+184|Cafe 14|cafe|1|467|966
+185|Lab 13|lab|1|565|973
+186|Sports Ground 8|sports|1|687|984
+187|Hospital 8|hospital|1|764|977
+188|Shop 27|shop|1|868|993
+189|Library 6|library|1|956|986
+190|Lab 14|lab|1|1085|1000
+191|Hostel 19|hostel|1|1174|982
+192|Shop 28|shop|1|1304|995
+193|Staff House 19|housing|1|1362|986
+194|Mosque 7|mosque|1|1482|964
+195|Cafe 15|cafe|1|1585|1002
+196|Staff House 20|housing|1|1697|977
+197|Hostel 20|hostel|1|1774|959
+198|Mosque 8|mosque|1|1864|987
+199|Hall 8|hall|1|1992|971`,roads:`# placeA placeB distance_in_meters   (roads are two-way)
+0 1 450
+0 20 320
+1 2 380
+1 21 360
+1 25 2070
+2 3 240
+2 22 460
+3 4 290
+3 23 370
+3 24 520
+4 5 250
+4 24 320
+4 88 3390
+5 6 330
+5 25 370
+6 7 410
+6 26 220
+6 85 2670
+7 8 230
+7 27 300
+7 166 5140
+8 9 250
+9 10 310
+9 29 350
+10 11 170
+10 30 250
+10 67 2490
+11 12 260
+11 31 430
+12 13 220
+12 32 490
+12 192 6380
+13 14 480
+14 15 470
+14 34 320
+15 16 200
+15 35 410
+16 17 390
+16 36 290
+17 18 280
+17 37 420
+17 52 3830
+17 93 3190
+18 19 290
+18 38 230
+18 39 380
+19 39 420
+20 21 360
+20 40 400
+20 49 4980
+21 22 280
+21 41 160
+22 23 260
+22 42 240
+23 24 300
+23 43 430
+24 25 450
+24 44 280
+24 69 3350
+24 71 4570
+24 103 2460
+26 27 290
+26 46 260
+26 91 3870
+27 47 210
+28 29 330
+28 48 330
+28 170 4930
+29 30 410
+29 49 340
+29 129 2870
+30 31 210
+30 50 240
+30 146 4540
+31 32 540
+31 51 410
+31 95 2970
+31 96 3790
+32 33 230
+32 52 360
+33 34 490
+33 53 230
+33 54 390
+34 54 410
+35 36 260
+35 55 370
+36 37 390
+36 56 320
+36 110 4200
+37 38 300
+37 54 2000
+38 39 330
+38 58 320
+39 197 4550
+40 41 380
+40 60 320
+41 42 190
+41 61 270
+42 43 380
+42 62 370
+42 63 350
+42 147 4110
+43 44 260
+44 45 220
+44 64 210
+45 46 500
+45 65 390
+45 184 4820
+46 47 240
+46 66 220
+47 48 480
+47 67 360
+48 49 140
+48 68 480
+48 77 5050
+49 69 420
+50 51 200
+50 70 260
+51 52 220
+51 71 320
+51 151 2680
+52 53 440
+52 72 200
+53 54 340
+53 73 450
+53 192 4110
+54 55 300
+54 74 360
+54 75 490
+54 151 3930
+55 56 210
+55 59 2050
+55 75 470
+56 76 400
+58 59 290
+58 78 270
+58 79 540
+58 95 2270
+59 79 460
+59 115 3220
+60 61 330
+61 62 380
+61 81 460
+62 63 170
+62 82 300
+62 83 390
+62 160 3570
+63 64 390
+63 83 350
+64 65 260
+64 71 4740
+64 84 240
+65 66 510
+65 85 300
+66 67 250
+66 86 470
+67 68 300
+67 87 270
+68 69 490
+68 88 340
+68 96 4500
+69 70 270
+69 89 370
+70 71 320
+70 90 320
+70 91 410
+71 72 200
+71 91 440
+71 124 3900
+71 151 2640
+72 73 310
+72 89 1660
+73 93 210
+73 117 2580
+74 75 230
+74 94 280
+74 117 2110
+75 76 270
+75 95 290
+75 137 2230
+75 170 4000
+76 77 320
+76 89 4130
+76 96 320
+77 97 460
+79 99 330
+80 81 400
+81 82 210
+82 83 440
+82 102 250
+83 84 290
+83 103 240
+84 85 280
+84 104 350
+85 86 460
+85 105 250
+86 87 230
+86 131 2660
+87 88 320
+87 107 230
+88 89 310
+88 108 210
+89 90 550
+90 91 450
+91 92 340
+91 111 220
+92 93 470
+92 98 3930
+92 112 310
+93 94 200
+93 113 390
+94 95 330
+94 114 320
+94 115 520
+95 96 340
+95 115 250
+95 148 4630
+96 97 340
+96 116 200
+97 98 310
+97 117 310
+98 99 370
+99 111 5050
+99 119 370
+101 102 370
+101 122 410
+102 103 330
+102 122 280
+103 104 190
+104 124 400
+105 106 390
+106 107 250
+106 126 270
+107 108 230
+107 127 430
+108 109 300
+108 128 300
+109 110 280
+109 121 4890
+109 129 210
+109 130 480
+110 111 310
+110 130 190
+111 112 260
+111 126 3450
+112 113 180
+112 132 380
+113 114 440
+114 115 240
+114 134 300
+115 116 400
+115 135 290
+116 136 310
+117 118 300
+117 137 270
+117 155 2010
+118 119 280
+118 138 570
+119 139 330
+120 121 250
+120 140 380
+121 122 300
+121 141 320
+121 142 440
+122 123 520
+122 142 390
+123 143 450
+124 125 340
+124 144 370
+125 126 280
+125 145 340
+126 146 260
+127 147 190
+128 129 280
+129 130 530
+129 149 200
+130 131 310
+130 150 290
+130 151 430
+131 132 370
+131 151 350
+132 152 210
+132 153 430
+134 135 300
+134 154 300
+135 136 320
+135 155 270
+135 168 3870
+136 137 260
+136 156 140
+137 138 370
+137 157 340
+137 192 3160
+138 158 260
+139 159 270
+140 141 320
+140 160 310
+141 142 360
+142 143 290
+142 162 400
+143 144 430
+143 163 240
+144 145 330
+144 164 240
+145 146 270
+145 165 360
+146 147 310
+146 166 360
+146 191 3350
+147 148 300
+147 167 440
+148 149 200
+148 168 340
+149 150 250
+149 169 210
+149 172 1900
+150 151 220
+151 152 340
+151 171 370
+152 153 380
+152 172 410
+153 154 480
+153 173 480
+154 155 190
+154 174 360
+155 156 330
+155 175 210
+156 157 300
+156 173 2040
+156 176 450
+157 158 250
+157 177 380
+160 180 310
+162 163 250
+162 182 420
+163 183 320
+164 165 330
+164 184 210
+165 166 370
+165 185 330
+166 167 200
+166 186 440
+167 168 320
+167 187 380
+167 195 5510
+168 169 480
+168 188 370
+169 170 330
+169 189 490
+170 171 390
+170 190 330
+170 191 400
+171 172 380
+171 191 230
+172 173 230
+172 188 2960
+172 192 380
+172 193 480
+173 174 400
+174 194 300
+174 195 440
+175 195 480
+176 177 240
+177 197 230
+178 179 320
+178 198 360
+179 199 330
+181 182 290
+182 183 390
+183 184 280
+184 185 340
+185 186 450
+186 187 240
+187 188 390
+188 189 190
+189 190 540
+190 191 370
+191 192 370
+192 193 230
+193 194 390
+194 195 240
+196 197 210
+198 199 390
+# skipped on purpose: place 57 is inactive, so this road is rejected
+57 58 300`};
+const INF=1e9,COL={gate:'#64748b',office:'#0ea5e9',library:'#8b5cf6',school:'#6366f1',cafe:'#f97316',mosque:'#059669',hospital:'#e11d48',bank:'#ca8a04',hostel:'#0d9488',sports:'#65a30d',hall:'#c026d3',lab:'#2563eb',parking:'#78716c',housing:'#a16207',workshop:'#94a3b8'};
+/* ===== LOADER (mirrors include/DataLoader.h) ===== */
+function loadCampus(pt,rt){const places=[],adj=[],log=[];
+ pt.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]=='#')return;const[i,name,type,act,x,y]=l.split('|'),id=+i;
+  if(places[id]){log.push('skipped place '+id);return}places[id]={id,name,type,active:act!='0',x:+x,y:+y};adj[id]=[]});
+ for(let i=0;i<places.length;i++)if(!places[i]){places[i]={id:i,name:'',type:'',active:false};adj[i]=[]}
+ const R=Math.max(1,places.length);places.forEach(p=>{if(p.active&&isNaN(p.x)){const a=2*Math.PI*p.id/R;p.x=470+380*Math.cos(a);p.y=295+240*Math.sin(a)}});
+ rt.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]=='#')return;const[a,b,d]=l.split(/\s+/).map(Number),ok=v=>places[v]&&places[v].active;
+  const why=!ok(a)||!ok(b)?'place does not exist':a==b?'needs two different places':!(d>0)?'distance must be > 0':adj[a].some(e=>e.to==b)?'road already exists':'';
+  if(why){log.push(`skipped road ${a}-${b}: ${why}`);return}
+  adj[a].unshift({to:b,d});adj[b].unshift({to:a,d})}); /* unshift = LinkedList::insert at the front */
+ return{places,adj,log}}
+/* ===== ALGORITHMS (mirror include/algorithm.h) ===== */
+let G;const valid=i=>G.places[i]&&G.places[i].active,nm=i=>valid(i)?G.places[i].name:'(unknown)';
+const rebuild=(par,t)=>{const s=[];for(let p=t;p!=-1;p=par[p])s.push(p);return s.reverse()}; /* buildPath: stack */
+function bfs(s,t){const n=G.places.length,par=Array(n).fill(-1),vis=Array(n).fill(false),order=[s],q=[s];vis[s]=true;
+ if(s==t)return{path:[s],order};
+ while(q.length){const p=q.shift();for(const e of G.adj[p])if(!vis[e.to]){vis[e.to]=true;par[e.to]=p;order.push(e.to);q.push(e.to);if(e.to==t)return{path:rebuild(par,t),order}}}
+ return{path:null,order}}
+function dijkstra(s){const n=G.places.length,best=Array(n).fill(INF),par=Array(n).fill(-1),order=[],h=[];
+ const push=x=>{h.push(x);let i=h.length-1;while(i&&h[i][0]<h[(i-1)>>1][0]){[h[i],h[(i-1)>>1]]=[h[(i-1)>>1],h[i]];i=(i-1)>>1}},
+ pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m==i)break;[h[i],h[m]]=[h[m],h[i]];i=m}}return top};
+ best[s]=0;push([0,s]);
+ while(h.length){const[d,p]=pop();if(d>best[p])continue;order.push(p);for(const e of G.adj[p]){const nd=d+e.d;if(nd<best[e.to]){best[e.to]=nd;par[e.to]=p;push([nd,e.to])}}}
+ return{best,par,order}}
+const cost=p=>p?p.slice(1).reduce((a,v,i)=>a+G.adj[p[i]].find(e=>e.to==v).d,0):0;
+function dfsRec(s){const vis=new Set(),order=[];(function go(p){vis.add(p);order.push(p);for(const e of G.adj[p])if(!vis.has(e.to))go(e.to)})(s);return order}
+function dfsIter(s){const vis=new Set(),order=[],st=[s];while(st.length){const p=st.pop();if(!vis.has(p)){vis.add(p);order.push(p);for(const e of G.adj[p])if(!vis.has(e.to))st.push(e.to)}}return order}
+const isConnected=(a,b)=>valid(a)&&valid(b)&&dfsRec(a).includes(b);
+const unreachable=s=>{const v=new Set(dfsIter(s));return G.places.filter(p=>p.active&&!v.has(p.id)).map(p=>p.id)};
+let cmp=0;const le=(a,b)=>(cmp++,a.distance<=b.distance),gt=(a,b)=>(cmp++,a.distance>b.distance);
+function insertion(a){for(let i=1;i<a.length;i++){const it=a[i];let j=i-1;while(j>=0&&gt(a[j],it)){a[j+1]=a[j];j--}a[j+1]=it}return a}
+function bubble(a){for(let p=0;p<a.length-1;p++)for(let i=0;i<a.length-1-p;i++)if(gt(a[i],a[i+1]))[a[i],a[i+1]]=[a[i+1],a[i]];return a}
+function merge(a,l=0,r=a.length-1){if(l>=r)return a;const m=(l+r)>>1;merge(a,l,m);merge(a,m+1,r);const t=[];let i=l,j=m+1;
+ while(i<=m&&j<=r)t.push(le(a[i],a[j])?a[i++]:a[j++]);while(i<=m)t.push(a[i++]);while(j<=r)t.push(a[j++]);t.forEach((v,k)=>a[l+k]=v);return a}
+const lastWithin=(a,lo,hi,max)=>{if(lo>hi)return hi;const m=(lo+hi)>>1;return a[m].distance<=max?lastWithin(a,m+1,hi,max):lastWithin(a,lo,m-1,max)};
+/*UI*/
+const $=s=>document.querySelector(s);let f=0,t=8,tab='routes',tm='bfs',ftype='hospital',falgo='auto',fmax=2500,clicks=0,drag={m:0},vb={x:0,y:0,w:940,h:590},B=vb,hl={paths:[],badge:{},ring:new Set(),red:new Set()};const M=$('#map');
+const TABS={routes:'Routes',trav:'Traversal',reach:'Reachability',fac:'Facilities',graph:'Graph & Data'};
+const tag=(c,x)=>`<span class="chip" style="background:var(--${c})">${x}</span>`,names=a=>a.map(i=>`<span class="node">${nm(i)}</span>`).join(' → ');
+const opt=(v,x,s)=>`<option value="${v}"${v==s?' selected':''}>${x}</option>`,act=()=>G.places.filter(p=>p.active);
+function fillSel(){const o=a=>act().map(p=>opt(p.id,`${p.id} · ${p.name}`,a)).join('');$('#f').innerHTML=o(f);$('#t').innerHTML=o(t)}
+function pick(i){if(drag.m>5)return;if(clicks++%2==0)f=i;else t=i;fillSel();render()}
+function fit(){const a=act(),xs=a.map(p=>p.x),ys=a.map(p=>p.y),x0=Math.min(...xs)-50,y0=Math.min(...ys)-50;B={x:x0,y:y0,w:Math.max(...xs)+50-x0,h:Math.max(...ys)+60-y0};vb={...B};setVB()}
+function setVB(){M.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);draw()}
+function zoom(k){const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,nw=Math.min(B.w,Math.max(B.w/12,vb.w*k)),nh=nw*B.h/B.w;vb={x:cx-nw/2,y:cy-nh/2,w:nw,h:nh};setVB()}
+function draw(){const u=vb.w/(M.clientWidth||900),P=G.places,on=new Set();let s='';
+ hl.paths.forEach(h=>h.p&&h.p.forEach(i=>on.add(i)));
+ act().forEach(p=>G.adj[p.id].forEach(e=>{if(e.to>p.id){const q=P[e.to];
+  s+=`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="var(--line)" stroke-width="${1.6*u}"/>`;
+  if(u<.8)s+=`<text class="w" style="font-size:${10*u}px" x="${(p.x+q.x)/2}" y="${(p.y+q.y)/2-3*u}">${e.d}</text>`}}));
+ hl.paths.forEach(h=>{if(h.p&&h.p.length>1){const bf=h.c=='bfs';
+  s+=`<polyline fill="none" stroke="var(--${h.c})" stroke-opacity="${bf?.55:1}" stroke-width="${(bf?13:4.5)*u}" stroke-linecap="round" stroke-linejoin="round" points="${h.p.map(i=>P[i].x+','+P[i].y).join(' ')}"/>`;
+  h.p.slice(1).forEach((v,i)=>{const a=P[h.p[i]],b=P[v],d=G.adj[h.p[i]].find(e=>e.to==v).d;
+   s+=`<text class="pw" style="font-size:${11*u}px;fill:var(--${h.c})" x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2+(bf?-9:17)*u}">${d}</text>`})}});
+ act().forEach(p=>{const sel=p.id==f||p.id==t,ring=hl.ring.has(p.id),r=(sel||on.has(p.id)?11:9)*u;
+  s+=`<g onclick="pick(${p.id})" style="cursor:pointer"><title>${p.id} · ${p.name} (${p.type})</title><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${hl.red.has(p.id)?'var(--red)':COL[p.type]||'#64748b'}" stroke="${ring?'var(--dj)':sel?'var(--ink)':'var(--card)'}" stroke-width="${(ring||sel?4:2)*u}"/>`;
+  if(u<1.3)s+=`<text class="n" style="font-size:${9*u}px" x="${p.x}" y="${p.y}">${p.id}</text>`;
+  if(u<1||sel||on.has(p.id))s+=`<text class="l" style="font-size:${11*u}px;stroke-width:${3*u}px" x="${p.x}" y="${p.y+19*u}">${p.name}${p.id==f?' (from)':p.id==t?' (to)':''}</text>`;
+  if(hl.badge[p.id]!=null)s+=`<circle cx="${p.x+r}" cy="${p.y-r}" r="${8*u}" fill="var(--acc)"/><text class="n" style="font-size:${8*u}px" x="${p.x+r}" y="${p.y-r}">${hl.badge[p.id]}</text>`;s+='</g>'});
+ M.innerHTML=s}
+function findDiff(rand){const a=act().map(p=>p.id);
+ for(let k=0;k<(rand?800:1);k++){const s=rand?a[Math.random()*a.length|0]:f,d=dijkstra(s),order=rand?[a[Math.random()*a.length|0]]:a.slice().reverse();
+  for(const x of order){if(x==s||d.best[x]>=INF)continue;const r=bfs(s,x).path,dp=rebuild(d.par,x);if(cost(r)>d.best[x]&&dp.length>r.length&&r.length>=4){f=s;t=x;return}}}}
+function ctl(){const T=[...new Set(act().map(p=>p.type))];
+ $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';ctl();render()">${v}</button>`).join('');
+ $('#ctl').innerHTML=tab=='trav'?['bfs:BFS','rec:DFS (recursive)','iter:DFS (stack)'].map(x=>{const[k,v]=x.split(':');return`<button class="${k==tm?'on':''}" onclick="tm='${k}';ctl();render()">${v}</button>`}).join(''):
+ tab=='fac'?`<label>Facility type<select onchange="ftype=this.value;render()">${T.map(x=>opt(x,x,ftype)).join('')}</select></label><label>Sort<select onchange="falgo=this.value;render()">${[['auto','Auto (≤10 insertion, else merge)'],['insertion','Insertion'],['merge','Merge'],['bubble','Bubble']].map(x=>opt(x[0],x[1],falgo)).join('')}</select></label><label>Max distance: <b id="fm">${fmax}</b> m<input type="range" min="0" max="8000" step="100" value="${fmax}" oninput="fmax=+this.value;$('#fm').textContent=fmax;render()"></label>`:''}
+function render(){hl={paths:[],badge:{},ring:new Set(),red:new Set()};let h='';
+ $('#stats').textContent=`${act().length} places · ${G.adj.reduce((a,l)=>a+l.length,0)/2} roads`;
+ if(tab=='routes'){const b=bfs(f,t),d=dijkstra(f),dp=d.best[t]<INF?rebuild(d.par,t):null;hl.paths=[{p:b.path,c:'bfs'},{p:dp,c:'dj'}];
+  const bm=cost(b.path),same=b.path&&dp&&b.path.join()==dp.join();let n=0,dm=0;
+  act().forEach(p=>{if(p.id==f||d.best[p.id]>=INF)return;n++;if(cost(bfs(f,p.id).path)>d.best[p.id])dm++});
+  h=`<div class="route" style="border-color:var(--${same?'dj':'bfs'})"><b>${!b.path?'No route between these places':same?'✅ Same route: here the fewest stops is also the shortest':`⚡ Different routes: BFS uses ${dp.length-b.path.length} fewer stop(s) but ${bm-d.best[t]} m more`}</b></div>
+  ${b.path?`<table class="cmp"><tr><th></th><th>${tag('bfs','BFS')}</th><th>${tag('dj','Dijkstra')}</th></tr><tr><td>Stops (roads)</td><td>${b.path.length-1}</td><td>${dp.length-1}</td></tr><tr><td>Distance</td><td>${bm} m</td><td>${d.best[t]} m</td></tr></table>
+  <h3>${tag('bfs','BFS')} Fewest stops</h3><div class="sc">${names(b.path)}</div><h3>${tag('dj','Dijkstra')} Shortest distance</h3><div class="sc">${names(dp)}</div>`:''}
+  <p class="mut">From ${nm(f)}: of ${n} reachable places, BFS is longer in metres for <b>${dm}</b> (${n?Math.round(100*dm/n):0}%).</p>
+  <p><button onclick="findDiff(true);fillSel();render()">🎲 Find another pair that differs</button></p>
+  <p class="mut">Structures: queue (BFS), min-heap (Dijkstra), parent array + stack to rebuild the route.</p>`}
+  if(tab=='trav'){const o=tm=='bfs'?bfs(f,-1).order:tm=='rec'?dfsRec(f):dfsIter(f);o.forEach((i,k)=>hl.badge[i]=k+1);
+  h=`<h3>Visit order from ${nm(f)}</h3><div class="sc">${names(o)}</div><p class="mut">${tm=='bfs'?'Queue: level by level, nearest roads first.':tm=='rec'?'Recursion: goes deep first, backtracks when stuck.':'Explicit stack: same idea as recursion, no function calls.'} ${o.length} place(s) reached.</p>`}
+ if(tab=='reach'){const c=isConnected(f,t),u=unreachable(f);u.forEach(i=>hl.red.add(i));
+  h=`<h3>Is ${nm(t)} reachable from ${nm(f)}?</h3><p>${c?'✅ Yes, connected':'❌ No, no road path exists'}</p><h3>Unreachable from ${nm(f)}</h3><p>${u.length?names(u):'Every active place is reachable.'}</p><p class="mut">Uses recursive DFS for isConnected and iterative DFS for listUnreachable.</p>`}
+ if(tab=='fac'){const d=dijkstra(f);let a=act().filter(p=>p.type==ftype&&d.best[p.id]<INF).map(p=>({id:p.id,distance:d.best[p.id]}));
+  cmp=0;const algo=falgo=='auto'?(a.length<=10?'insertion':'merge'):falgo;a=({insertion,merge,bubble})[algo](a);const k=lastWithin(a,0,a.length-1,fmax);
+  a.forEach((x,i)=>{hl.badge[x.id]=i+1;if(i<=k)hl.ring.add(x.id)});
+  h=`<h3>${ftype}s by distance from ${nm(f)}</h3><div class="sc"><table><tr><th>#</th><th>Place</th><th>Distance</th></tr>${a.map((x,i)=>`<tr class="${i>k?'dim':''}"><td>${i+1}</td><td>${nm(x.id)}</td><td>${x.distance} m</td></tr>`).join('')||'<tr><td colspan=3>None reachable</td></tr>'}</table></div>
+  <p>Binary search → last within ${fmax} m: <b>index ${k}</b> ${k<0?'(none)':'('+nm(a[k].id)+')'}</p><p class="mut">${algo} sort used ${cmp} comparisons for ${a.length} item(s). Dimmed rows are beyond the limit.</p>`}
+ if(tab=='graph'){h=`<h3>Adjacency list (linked list per place)</h3><div class="sc" style="max-height:300px">${act().map(p=>`<div style="font-size:13px;margin:3px 0"><b>[${p.id}] ${p.name}</b> → ${G.adj[p.id].map(e=>`<span class="node">${e.to}, ${e.d}m</span>`).join(' → ')||'<i>isolated</i>'} → null</div>`).join('')}</div>
+  <h3>Dataset</h3><label>places.txt<textarea id="tp">${DATA.places}</textarea></label><label>roads.txt<textarea id="tr">${DATA.roads}</textarea></label>
+  <p><button onclick="reload($('#tp').value,$('#tr').value)">Load into graph</button> <label style="display:inline-flex">…or open files<input type="file" multiple accept=".txt" onchange="files(this.files)"></label></p><p class="mut" id="log">${G.log.join('<br>')}</p>`}
+ $('#res').innerHTML=h;draw()}
+function reload(p,r){DATA.places=p;DATA.roads=r;G=loadCampus(p,r);f=act()[0].id;t=act()[act().length-1].id;fit();findDiff(false);fillSel();ctl();render()}
+async function files(fl){let p=DATA.places,r=DATA.roads;for(const x of fl){const s=await x.text();/places/i.test(x.name)?p=s:r=s}reload(p,r)}
+$('#f').onchange=e=>{f=+e.target.value;render()};$('#t').onchange=e=>{t=+e.target.value;render()};
+M.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,m:0,on:true}};
+M.onpointermove=e=>{if(!drag.on)return;const u=vb.w/M.clientWidth,dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.m>5){vb.x-=dx*u;vb.y-=dy*u;setVB()}};
+window.onpointerup=()=>{drag.on=false;setTimeout(()=>drag.m=0,0)};
+M.onwheel=e=>{e.preventDefault();const r=M.getBoundingClientRect(),k=e.deltaY<0?.8:1.25,mx=vb.x+(e.clientX-r.left)/r.width*vb.w,my=vb.y+(e.clientY-r.top)/r.height*vb.h,nw=Math.min(B.w,Math.max(B.w/12,vb.w*k)),nh=nw*B.h/B.w;vb={x:mx-(mx-vb.x)*nw/vb.w,y:my-(my-vb.y)*nh/vb.h,w:nw,h:nh};setVB()};
+reload(DATA.places,DATA.roads);
+</script></body></html>

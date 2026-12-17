@@ -1,0 +1,201 @@
+# id|name|type|active(1/0)|x|y      (x,y are only used by the UI map)
+0|Main Gate|gate|1|91|77
+1|Lab 1|lab|1|204|64
+2|Academic Block 1|school|1|303|77
+3|Hospital 1|hospital|1|365|74
+4|Mosque 1|mosque|1|483|72
+5|Bank 1|bank|1|592|59
+6|Lab 2|lab|1|703|89
+7|Library 1|library|1|804|73
+8|Lab 3|lab|1|897|79
+9|Mosque 2|mosque|1|1001|93
+10|Parking 1|parking|1|1104|62
+11|Parking 2|parking|1|1179|56
+12|Bank 2|bank|1|1288|56
+13|Office 1|office|1|1362|102
+14|Hospital 2|hospital|1|1487|79
+15|Hall 1|hall|1|1602|57
+16|Parking 3|parking|1|1677|99
+17|Cafe 1|cafe|1|1787|59
+18|Lab 4|lab|1|1857|71
+19|Hostel 1|hostel|1|1976|61
+20|Hostel 2|hostel|1|66|177
+21|Staff House 1|housing|1|166|192
+22|Shop 1|shop|1|260|186
+23|Staff House 2|housing|1|379|161
+24|Sports Ground 1|sports|1|474|166
+25|Lab 5|lab|1|592|160
+26|Shop 2|shop|1|699|164
+27|Parking 4|parking|1|790|202
+28|Parking 5|parking|1|884|187
+29|Shop 3|shop|1|976|181
+30|Parking 6|parking|1|1095|180
+31|Hall 2|hall|1|1158|172
+32|Bank 3|bank|1|1294|185
+33|Academic Block 2|school|1|1388|191
+34|Academic Block 3|school|1|1504|158
+35|Hospital 3|hospital|1|1563|198
+36|Cafe 2|cafe|1|1677|191
+37|Parking 7|parking|1|1786|162
+38|Hostel 3|hostel|1|1860|180
+39|Bank 4|bank|1|1981|168
+40|Shop 4|shop|1|84|280
+41|Shop 5|shop|1|199|256
+42|Lab 6|lab|1|272|293
+43|Academic Block 4|school|1|402|270
+44|Staff House 3|housing|1|471|293
+45|Staff House 4|housing|1|567|257
+46|Cafe 3|cafe|1|698|261
+47|Lab 7|lab|1|762|263
+48|Shop 6|shop|1|900|267
+49|Shop 7|shop|1|957|264
+50|Academic Block 5|school|1|1100|287
+51|Library 2|library|1|1195|295
+52|Academic Block 6|school|1|1256|298
+53|Bank 5|bank|1|1385|288
+54|Cafe 4|cafe|1|1504|266
+55|Academic Block 7|school|1|1604|290
+56|Academic Block 8|school|1|1674|290
+57|Old Workshop 1|workshop|0|1784|303
+58|Parking 8|parking|1|1881|259
+59|Office 2|office|1|2000|280
+60|Hostel 4|hostel|1|89|403
+61|Academic Block 9|school|1|195|373
+62|Cafe 5|cafe|1|290|388
+63|Shop 8|shop|1|366|377
+64|Office 3|office|1|494|386
+65|Library 3|library|1|574|387
+66|Cafe 6|cafe|1|699|362
+67|Lab 8|lab|1|778|390
+68|Sports Ground 2|sports|1|861|394
+69|Academic Block 10|school|1|992|378
+70|Office 4|office|1|1102|385
+71|Hostel 5|hostel|1|1199|380
+72|Library 4|library|1|1256|384
+73|Lab 9|lab|1|1395|397
+74|Cafe 7|cafe|1|1485|362
+75|Staff House 5|housing|1|1570|400
+76|Staff House 6|housing|1|1679|399
+77|Hostel 6|hostel|1|1790|366
+78|Academic Block 11|school|1|1885|362
+79|Shop 9|shop|1|1971|401
+80|Hostel 7|hostel|1|75|463
+81|Shop 10|shop|1|171|483
+82|Mosque 3|mosque|1|259|482
+83|Academic Block 12|school|1|378|485
+84|Shop 11|shop|1|491|500
+85|Staff House 7|housing|1|557|467
+86|Academic Block 13|school|1|694|500
+87|Shop 12|shop|1|762|487
+88|Hall 3|hall|1|876|488
+89|Hostel 8|hostel|1|962|501
+90|Shop 13|shop|1|1089|471
+91|Shop 14|shop|1|1202|499
+92|Mosque 4|mosque|1|1290|484
+93|Shop 15|shop|1|1404|471
+94|Hall 4|hall|1|1465|469
+95|Cafe 8|cafe|1|1581|469
+96|Shop 16|shop|1|1672|502
+97|Hostel 9|hostel|1|1770|503
+98|Shop 17|shop|1|1890|488
+99|Lab 10|lab|1|1981|484
+100|Garden 1|park|1|104|568
+101|Sports Ground 3|sports|1|165|584
+102|Hostel 10|hostel|1|262|584
+103|Office 5|office|1|395|590
+104|Hostel 11|hostel|1|469|593
+105|Hospital 4|hospital|1|600|556
+106|Hostel 12|hostel|1|694|578
+107|Academic Block 14|school|1|803|582
+108|Staff House 8|housing|1|892|572
+109|Hostel 13|hostel|1|970|603
+110|Office 6|office|1|1068|579
+111|Academic Block 15|school|1|1179|558
+112|Bank 6|bank|1|1290|566
+113|Academic Block 16|school|1|1359|585
+114|Parking 9|parking|1|1476|574
+115|Academic Block 17|school|1|1563|561
+116|Lab 11|lab|1|1680|592
+117|Hall 5|hall|1|1802|586
+118|Hostel 14|hostel|1|1895|559
+119|Shop 18|shop|1|1959|580
+120|Office 7|office|1|83|657
+121|Lab 12|lab|1|178|672
+122|Shop 19|shop|1|256|664
+123|Staff House 9|housing|1|403|664
+124|Shop 20|shop|1|500|685
+125|Parking 10|parking|1|587|663
+126|Parking 11|parking|1|675|703
+127|Sports Ground 4|sports|1|777|685
+128|Bank 7|bank|1|881|663
+129|Academic Block 18|school|1|957|693
+130|Hostel 15|hostel|1|1091|661
+131|Cafe 9|cafe|1|1165|678
+132|Cafe 10|cafe|1|1288|674
+133|Old Workshop 2|workshop|0|1391|704
+134|Parking 12|parking|1|1494|658
+135|Staff House 10|housing|1|1569|677
+136|Office 8|office|1|1684|701
+137|Staff House 11|housing|1|1796|678
+138|Shop 21|shop|1|1880|704
+139|Sports Ground 5|sports|1|1983|660
+140|Library 5|library|1|59|763
+141|Parking 13|parking|1|189|792
+142|Staff House 12|housing|1|279|760
+143|Staff House 13|housing|1|358|801
+144|Office 9|office|1|468|783
+145|Academic Block 19|school|1|570|761
+146|Office 10|office|1|680|775
+147|Academic Block 20|school|1|798|760
+148|Bank 8|bank|1|904|778
+149|Mosque 5|mosque|1|992|776
+150|Hall 6|hall|1|1102|765
+151|Bank 9|bank|1|1172|787
+152|Shop 22|shop|1|1273|766
+153|Parking 14|parking|1|1368|784
+154|Sports Ground 6|sports|1|1484|779
+155|Office 11|office|1|1560|801
+156|Sports Ground 7|sports|1|1686|767
+157|Staff House 14|housing|1|1799|787
+158|Bank 10|bank|1|1865|779
+159|Staff House 15|housing|1|1982|788
+160|Shop 23|shop|1|65|897
+161|Old Workshop 3|workshop|0|183|870
+162|Shop 24|shop|1|303|858
+163|Bank 11|bank|1|369|871
+164|Staff House 16|housing|1|473|888
+165|Hall 7|hall|1|570|856
+166|Staff House 17|housing|1|690|867
+167|Hostel 16|hostel|1|758|874
+168|Academic Block 21|school|1|885|867
+169|Hospital 5|hospital|1|1000|874
+170|Academic Block 22|school|1|1091|876
+171|Cafe 11|cafe|1|1189|887
+172|Hostel 17|hostel|1|1304|858
+173|Staff House 18|housing|1|1382|899
+174|Hospital 6|hospital|1|1475|877
+175|Hostel 18|hostel|1|1572|887
+176|Shop 25|shop|1|1694|879
+177|Shop 26|shop|1|1773|892
+178|Hospital 7|hospital|1|1867|867
+179|Mosque 6|mosque|1|1974|864
+180|Academic Block 23|school|1|80|969
+181|Cafe 12|cafe|1|169|995
+182|Cafe 13|cafe|1|263|961
+183|Bank 12|bank|1|379|968
+184|Cafe 14|cafe|1|467|966
+185|Lab 13|lab|1|565|973
+186|Sports Ground 8|sports|1|687|984
+187|Hospital 8|hospital|1|764|977
+188|Shop 27|shop|1|868|993
+189|Library 6|library|1|956|986
+190|Lab 14|lab|1|1085|1000
+191|Hostel 19|hostel|1|1174|982
+192|Shop 28|shop|1|1304|995
+193|Staff House 19|housing|1|1362|986
+194|Mosque 7|mosque|1|1482|964
+195|Cafe 15|cafe|1|1585|1002
+196|Staff House 20|housing|1|1697|977
+197|Hostel 20|hostel|1|1774|959
+198|Mosque 8|mosque|1|1864|987
+199|Hall 8|hall|1|1992|971
