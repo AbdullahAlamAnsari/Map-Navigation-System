@@ -1,4 +1,4 @@
-# placeA placeB distance_in_meters   (roads are two-way)
+ # placeA placeB distance_in_meters   (roads are two-way)
 0 1 450
 0 20 320
 1 2 380

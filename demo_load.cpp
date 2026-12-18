@@ -1,83 +1,126 @@
-// Loads the 200-place dataset and compares BFS with Dijkstra on real data.
-// Build (from the Dsa folder, where places.txt and roads.txt live):
-//   g++ -std=c++11 -Iinclude include/demo_load.cpp -o demo
-//   ./demo                     (or: ./demo path/to/places.txt path/to/roads.txt)
+// Demo using the pre-built campus dataset.
+// Run the compile and run commands from the Dsa folder.
+
 #include <iostream>
-#include "algorithm.h"
-#include "DataLoader.h"
+#include "include/algorithm.h"
+#include "include/Data loader/DataLoader.h"
+
 using namespace std;
 
-// Total metres of a route (path is a copy, so the caller's stack is untouched)
-int pathMeters(Graph &graph, Stack path) {
+// Prints a route and calculates its total distance.
+// The Stack is consumed as it is printed.
+int printRouteWithDistance(Graph& graph, Stack& path) {
+    if (path.isEmpty()) {
+        cout << "No route found." << endl;
+        return INF;
+    }
+
     int total = 0;
     int previous = path.pop();
+
+    cout << graph.getName(previous);
+
     while (!path.isEmpty()) {
         int current = path.pop();
-        total += graph.roadLength(previous, current);
+        int distance = graph.roadLength(previous, current);
+
+        total += distance;
+        cout << " -> " << graph.getName(current);
+
         previous = current;
     }
+
+    cout << " (" << total << "m)" << endl;
     return total;
 }
 
-int main(int argc, char *argv[]) {
-    string placesFile = argc > 1 ? argv[1] : "places.txt";
-    string roadsFile  = argc > 2 ? argv[2] : "roads.txt";
-
+int main() {
     Graph graph;
-    LoadReport r = loadCampus(graph, placesFile, roadsFile);
-    if (!r.ok) { cout << "Could not open data files. Run from the Dsa folder.\n"; return 1; }
 
-    cout << "Loaded " << r.places << " places (" << r.inactive << " inactive), "
-         << r.roads << " roads, " << r.skipped << " skipped line(s)\n\n";
+    // Load the dataset from the Dsa folder.
+    LoadReport report = loadCampus(graph, "places.txt", "roads.txt");
 
-    // ---- BFS vs Dijkstra from the Main Gate to every other place ----
-    int source = 0, reachable = 0, differ = 0, shown = 0;
-    for (int dest = 1; dest < graph.placeCount; dest++) {
-        if (!graph.isValidPlace(dest)) continue;
-        Stack fewest, shortest;
-        if (!bfs(graph, source, dest, fewest)) continue;      // not reachable
-        shortestRoute(graph, source, dest, shortest);
-        reachable++;
-
-        int bfsMeters = pathMeters(graph, fewest);
-        int dijMeters = pathMeters(graph, shortest);
-        if (bfsMeters != dijMeters) {
-            differ++;
-            if (shown < 3 && fewest.size() >= 4) {            // print a few examples
-                shown++;
-                cout << "Example to " << graph.getName(dest) << ":\n";
-                cout << "  BFS      (" << fewest.size() - 1 << " roads, " << bfsMeters << "m): ";
-                printRoute(graph, fewest);
-                cout << "  Dijkstra (" << shortest.size() - 1 << " roads, " << dijMeters << "m): ";
-                printRoute(graph, shortest);
-                cout << endl;
-            }
-        }
+    if (!report.ok) {
+        cout << "Could not open places.txt or roads.txt." << endl;
+        cout << "Make sure CMD is currently inside the Dsa folder." << endl;
+        return 1;
     }
-    cout << "From " << graph.getName(source) << ": " << reachable << " reachable places, "
-         << "BFS and Dijkstra differ in metres for " << differ << " of them\n\n";
 
-    cout << "Unreachable from " << graph.getName(source) << ":\n";
+    cout << "======================================" << endl;
+    cout << "       CAMPUS NAVIGATION DEMO         " << endl;
+    cout << "======================================" << endl;
+
+    cout << "Places loaded : " << report.places << endl;
+    cout << "Inactive      : " << report.inactive << endl;
+    cout << "Roads loaded  : " << report.roads << endl;
+    cout << "Skipped lines : " << report.skipped << endl;
+
+    int source = 0;       // Main Gate
+    int destination = 8;  // Lab 3
+
+    cout << "\nRoute from " << graph.getName(source)
+         << " to " << graph.getName(destination) << endl;
+
+    Stack fewest;
+    if (bfs(graph, source, destination, fewest)) {
+        cout << "BFS (fewest roads): ";
+        printRouteWithDistance(graph, fewest);
+    } else {
+        cout << "BFS: No route found." << endl;
+    }
+
+    Stack shortest;
+    int shortestDistance = shortestRoute(graph, source, destination, shortest);
+
+    cout << "Dijkstra (shortest distance): ";
+    if (shortestDistance == INF) {
+        cout << "No route found." << endl;
+    } else {
+        printRouteWithDistance(graph, shortest);
+    }
+
+    cout << "\nConnectivity check:" << endl;
+    cout << graph.getName(source) << " -> " << graph.getName(19) << ": "
+         << (isConnected(graph, source, 19) ? "Connected" : "Not connected")
+         << endl;
+
+    cout << "\nUnreachable places from Main Gate:" << endl;
     listUnreachable(graph, source);
 
-    // ---- Facilities: hostels sorted by distance (20+ items, so merge sort runs) ----
+    // Find and sort all reachable hospitals by distance from Main Gate.
     int n = graph.placeCount;
-    int *best = new int[n];
-    int *parent = new int[n];
-    Facility *list = new Facility[n];
-    shortestAll(graph, source, best, parent);
+    int* best = new int[n];
+    int* parent = new int[n];
+    Facility* hospitals = new Facility[n];
     int count = 0;
-    for (int i = 0; i < n; i++)
-        if (graph.isValidPlace(i) && graph.places[i].type == "hostel" && best[i] != INF)
-            list[count++] = { i, best[i] };
-    sortFacilities(list, count);
 
-    cout << "\nNearest hostels to " << graph.getName(source) << ":\n";
-    for (int i = 0; i < count && i < 5; i++)
-        cout << "  " << graph.getName(list[i].id) << " - " << list[i].distance << "m\n";
-    int last = lastWithinDistance(list, 0, count - 1, 2500);
-    cout << "Hostels within 2500m: " << last + 1 << " of " << count << endl;
+    shortestAll(graph, source, best, parent);
 
-    delete[] best; delete[] parent; delete[] list;
+    for (int i = 0; i < n; i++) {
+        if (graph.isValidPlace(i) &&
+            graph.places[i].type == "hospital" &&
+            best[i] != INF) {
+            hospitals[count].id = i;
+            hospitals[count].distance = best[i];
+            count++;
+        }
+    }
+
+    sortFacilities(hospitals, count);
+
+    cout << "\nHospitals sorted by distance from Main Gate:" << endl;
+    for (int i = 0; i < count; i++) {
+        cout << graph.getName(hospitals[i].id)
+             << " - " << hospitals[i].distance << "m" << endl;
+    }
+
+    int last = lastWithinDistance(hospitals, 0, count - 1, 1500);
+    cout << "Hospitals within 1500m: " << last + 1 << endl;
+
+    delete[] best;
+    delete[] parent;
+    delete[] hospitals;
+
+    cout << "\nDemo completed." << endl;
     return 0;
 }

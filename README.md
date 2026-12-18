@@ -1,234 +1,177 @@
-<<<<<<< HEAD
-=======
+# Smart Campus Navigation System
 
->>>>>>> e5cc80cf508b09776236839797276f8293a7997f
-# 🗺️ Smart Campus Navigation System
+A C++ Data Structures & Algorithms project that represents a campus as an
+undirected weighted graph. Places are vertices, and roads are weighted edges.
 
-### A C++ Data Structures & Algorithms Project
+## Features
 
-Navigate a connected network of places, discover routes, and find nearby
-facilities using classic graph algorithms.
+- Add, deactivate, and identify places.
+- Add and remove two-way roads.
+- Store roads in adjacency lists using linked lists.
+- BFS for the route with the fewest roads/stops.
+- Iterative DFS for traversal and reachability.
+- Dijkstra's algorithm for shortest distances.
+- Reconstruct routes using a parent array and Stack.
+- Sort facilities by distance using Bubble Sort.
+- Find the last facility within a distance limit using binary search.
+- Load the campus dataset from `places.txt` and `roads.txt`.
+- View the map and algorithm results in `index.html`.
 
-<<<<<<< HEAD
-=======
+## Algorithms and data structures
 
+| Concept | Where it is used |
+|---|---|
+| Graph (adjacency list) | Stores places and roads |
+| Dynamic arrays | Stores places, road lists, distances, parents, and visited flags |
+| Singly linked lists | Stores each place's neighbouring roads |
+| Queue | BFS |
+| Stack | Iterative DFS and route reconstruction |
+| Linear scan | Selects the next closest unvisited place in Dijkstra |
+| Parent array | Reconstructs the selected route |
+| Bubble Sort | Sorts facilities by distance |
+| Binary Search | Finds the last facility within a distance limit |
 
->>>>>>> e5cc80cf508b09776236839797276f8293a7997f
-![Language](https://img.shields.io/badge/Language-C%2B%2B-blue?style=for-the-badge&logo=cplusplus)
-![Focus](https://img.shields.io/badge/Focus-Data%20Structures%20%26%20Algorithms-7c3aed?style=for-the-badge)
-![Status](https://img.shields.io/badge/Project-Academic%20Project-16a34a?style=for-the-badge)
+**Dijkstra does not use a priority queue in this version.** It scans the
+`best[]` array to find the unvisited place with the smallest known distance.
+All road distances must be non-negative.
 
-
----
-
-## ✨ Overview
-
-**Smart Campus Navigation System** is a C++ project that models a campus
-or local area as a graph. Each location is represented as a vertex,
-while roads connecting locations are represented as weighted edges.
-
-The project uses custom data structures and graph algorithms to perform
-navigation tasks such as finding routes, calculating shortest distances,
-checking connectivity, and organizing nearby facilities.
-
-The main goal is to apply Data Structures & Algorithms concepts to a
-practical, real-world navigation problem.
-
-## 🚀 Features
-
-- **Place Management** --- add, deactivate, and identify locations.
-- **Road Management** --- create and remove roads with distance
-  values.
-- **Graph Visualization** --- display locations and their connected
-  roads.
-- **Fewest-Stops Route** --- use Breadth-First Search (BFS) to find a
-  route with the minimum number of roads.
-- **Shortest-Distance Route** --- use Dijkstra's algorithm to find a
-  route with the minimum total distance.
-- **Depth-First Search** --- explore connected locations using
-  recursive and iterative DFS.
-- **Connectivity Checking** --- determine whether one location can
-  reach another.
-- **Unreachable Places** --- list active locations that cannot be
-  reached from a selected starting point.
-- **Facility Sorting** --- arrange facilities by distance.
-- **Distance Filtering** --- use binary search to find the last
-  facility within a given distance limit.
-
-## 🧠 Data Structures & Algorithms
-
----
-
-Concept Where it is used
-
----
-
-Graph (Adjacency List) Represents locations and roads
-
-Dynamic Arrays Stores places and adjacency lists
-
-Singly Linked Lists Stores roads connected to each
-place
-
-Queue Supports BFS traversal
-
-Stack Supports DFS and route
-reconstruction
-
-Priority Queue / Min-Heap Selects the closest unprocessed
-location in Dijkstra
-
-Parent Array Reconstructs the selected route
-
-Merge Sort Sorts larger facility lists
-
-Insertion Sort Sorts smaller facility lists
-
-Bubble Sort Additional sorting implementation
-
-Binary Search Filters facilities by maximum
-distance
-
----
-
-## 🧭 How the Navigation Works
-
-The map is represented as an **undirected weighted graph**:
-
-- Each place has a unique ID.
-- Each road connects two places.
-- Each road stores a distance.
-- Since roads are undirected, a connection between `A` and `B` is
-  stored in both adjacency lists.
-
-### Choosing the right algorithm
-
-Algorithm Purpose What it minimizes
-
----
-
-BFS Find a route with fewer stops Number of roads (edges)
-Dijkstra Find the shortest-distance route Total distance
-
-> **Note:** BFS does not minimize metres when road lengths differ.
-> Dijkstra is used for minimum total distance and requires non-negative
-> edge weights.
-
-## 🗂️ Project Structure
-
-The project is organized into separate header files so that data
-representation and algorithms remain easier to understand and maintain.
+## Project structure
 
 ```text
 Dsa/
 │
 ├── include/
-│   ├── Place.h          # Place, Edge, and User structures
-│   ├── LinkedList.h     # Linked list used for adjacency lists
-│   ├── Graph.h          # Graph representation and road management
-│   ├── stack.h          # Custom stack
-│   ├── queue.h          # Custom queue and min-heap priority queue
-│   ├── algorithm.h      # Traversal, routing, sorting, and searching
-│   └── DataLoader.h     # Loads places.txt and roads.txt
-├── test/test_stage.cpp  # Small test program
-├── demo_load.cpp        # Program entry point
-├── places.txt           # 200 places
-├── roads.txt            # Roads between places
-├── index.html           # Web visualizer
+│   ├── Place.h
+│   ├── LinkedList.h
+│   ├── Graph.h
+│   ├── algorithm.h
+│   ├── basics/
+│   │   ├── stack.h
+│   │   └── queue.h
+│   └── Data loader/
+│       ├── DataLoader.h
+│       └── demo_load.cpp
+│
+├── test/
+│   └── test_stage.cpp
+├── demo_load.cpp
+├── places.txt
+├── roads.txt
+├── index.html
 └── README.md
 ```
 
-_Update this tree if your repository uses different filenames or
-folders._
+## Requirements
 
-## ⚙️ Getting Started
-
-### Requirements
-
-- A C++ compiler (G++, Clang, or MSVC)
-- A code editor or IDE
+- Windows with Command Prompt (CMD)
+- A C++ compiler such as G++ (MinGW-w64)
 - C++11 or later
 
-### Compile
+## Run the main demo in Windows CMD
 
-Compile from the `Dsa` folder:
+Open CMD and run these commands:
 
-```bash
-g++ -std=c++11 -Iinclude demo_load.cpp -o navigation
+```bat
+cd /d D:\Dsa
+g++ -std=c++11 -Iinclude demo_load.cpp -o demo.exe
+demo.exe
 ```
 
-### Run
+The first command moves CMD into the project folder. The second command
+compiles the C++ source and creates `demo.exe`. The third command runs it.
 
-**Windows PowerShell:**
+**Whenever you change a `.cpp` or `.h` file, compile again before running:**
 
-```powershell
-.\navigation.exe
+```bat
+g++ -std=c++11 -Iinclude demo_load.cpp -o demo.exe
+demo.exe
 ```
 
-**Linux / macOS:**
+If you only change `places.txt` or `roads.txt`, you do not need to compile
+again. Run `demo.exe` again because the dataset is loaded when the program
+starts.
 
-```bash
-./navigation
+## Run the separate DataLoader demo
+
+From the same `Dsa` folder:
+
+```bat
+cd /d D:\Dsa
+g++ -std=c++11 -Iinclude "include\Data loader\demo_load.cpp" -o loader_demo.exe
+loader_demo.exe
 ```
 
-## 📌 Example Graph
+## Run the small test program
 
-A simple example of the graph structure:
+From the `Dsa` folder:
+
+```bat
+cd /d D:\Dsa
+g++ -std=c++11 -Iinclude test\test_stage.cpp -o test_stage.exe
+test_stage.exe
+```
+
+## Open the browser visualizer
+
+From CMD:
+
+```bat
+cd /d D:\Dsa
+start index.html
+```
+
+The visualizer opens in your default browser. It is separate from the
+C++ console demo.
+
+### Refresh the visualizer with updated data files
+
+1. Open `index.html`.
+2. Select the **Graph & Data** tab.
+3. Use the file picker to select the updated `places.txt` and `roads.txt`
+   files together.
+4. The visualizer reloads the graph using those files.
+
+The visualizer's Dijkstra implementation also uses a simple array scan,
+not a priority queue. Its reachability checks use iterative DFS, and its
+facility sorting uses Bubble Sort to match the current C++ headers.
+
+## Example: BFS versus Dijkstra
+
+Suppose the roads are:
 
 ```text
-       200m          300m
- Home ------ Market ------ Bank
-   \                       /
-    \-------- 900m --------/
+Home ----200m---- Market ----300m---- Bank
+  \                                /
+   ---------------900m-------------
 ```
 
-Possible routes from **Home** to **Bank**:
+- BFS can choose the direct route because it uses one road.
+- Dijkstra chooses Home → Market → Bank because the total distance is
+  500m instead of 900m.
 
-- Direct route: 900m
-- Through Market: 200m + 300m = 500m
+BFS minimizes the number of roads. Dijkstra minimizes total distance.
 
-**BFS** may choose the direct route because it uses one road.\
-**Dijkstra** chooses the route through Market because its total distance
-is only 500m.
+## Notes
 
-## 🎯 Learning Outcomes
+- `places.txt` uses this format:
 
-Through this project, the following concepts are practiced:
+  ```text
+  id|name|type|active|x|y
+  ```
 
-- Representing real-world networks using graphs.
-- Implementing adjacency lists with linked lists.
-- Understanding BFS and DFS traversal.
-- Comparing minimum-edge routes with minimum-weight routes.
-- Applying Dijkstra's shortest-path algorithm.
-- Reconstructing paths using parent arrays and stacks.
-- Implementing sorting and binary-search techniques.
-- Managing dynamically allocated memory in C++.
+- `roads.txt` uses this format:
 
-## 🔮 Future Improvements
+  ```text
+  placeA placeB distance
+  ```
 
-- Add a graphical map interface.
-- Support route preferences such as accessible or closed roads.
-- Add facility categories and nearest-facility recommendations.
-- Improve input validation and error handling.
-- Add automated test cases for graph operations and algorithms.
+- Roads are two-way and distances are in metres.
+- Inactive place IDs are kept but cannot be used for routes.
+- Dijkstra requires non-negative road distances.
 
-## 👨‍💻 Author
+## Authors
 
-**Abdullah Alam Ansari**\
-**Eihaab Ahmed Rashid**\
-BS Computer Science Students
+Abdullah Alam Ansari  
+Eihaab Ahmed Rashid
 
----
-
-<<<<<<< HEAD
-=======
-
->>>>>>> e5cc80cf508b09776236839797276f8293a7997f
-### Built with C++ • Powered by Data Structures & Algorithms
-
-⭐ If you find this project interesting, consider giving the repository
-a star!
-<<<<<<< HEAD
-=======
-
->>>>>>> e5cc80cf508b09776236839797276f8293a7997f
+Built with C++ and Data Structures & Algorithms.

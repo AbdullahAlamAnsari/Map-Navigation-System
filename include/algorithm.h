@@ -1,55 +1,59 @@
 #pragma once
+
 #include <iostream>
 #include "Graph.h"
-#include "stack.h"
-#include "queue.h"
-#include <climits>
+#include "basics/stack.h"
+#include "basics/queue.h"
+
 using namespace std;
 
-const int INF = 1000000000;   // "infinity": means not reached yet
+const int INF = 1000000000;
 
-struct Facility {             // used for "nearest hospital" etc.
+struct Facility {
     int id;
     int distance;
 };
 
 // =============================================================
-// ROUTES
+// ROUTE RECONSTRUCTION
 // =============================================================
 
-// parent[x] = the place we came from to reach x (-1 at the start).
-// We walk backwards and push on a stack, so popping gives
-// the route in the correct order.
-void buildPath(int parent[], int destination, Stack &path) {
+void buildPath(int parent[], int destination, Stack& path) {
     int place = destination;
+
     while (place != -1) {
         path.push(place);
         place = parent[place];
     }
 }
 
-// Note: "path" is a copy here, so popping does not change the original
-void printRoute(Graph &graph, Stack path) {
+void printRoute(Graph& graph, Stack& path) {
     while (!path.isEmpty()) {
         cout << graph.getName(path.pop());
+
         if (!path.isEmpty()) {
             cout << " -> ";
         }
     }
+
     cout << endl;
 }
 
-// ---------- BFS: the route with the FEWEST STOPS ----------
-bool bfs(Graph &graph, int source, int destination, Stack &path) {
-    if (!graph.isValidPlace(source) || !graph.isValidPlace(destination)) {
+// =============================================================
+// BFS: FEWEST ROADS / STOPS
+// =============================================================
+
+bool bfs(Graph& graph, int source, int destination, Stack& path) {
+    if (!graph.isValidPlace(source) ||
+        !graph.isValidPlace(destination)) {
         return false;
     }
 
     int n = graph.placeCount;
-    bool* visited = new bool[n];
+    bool* visited = new bool[n]();
     int* parent = new int[n];
+
     for (int i = 0; i < n; i++) {
-        visited[i] = false;
         parent[i] = -1;
     }
 
@@ -59,27 +63,30 @@ bool bfs(Graph &graph, int source, int destination, Stack &path) {
 
     while (!q.isEmpty()) {
         int place = q.dequeue();
-
         ListNode* road = graph.firstRoadOf(place);
+
         while (road != nullptr) {
             int neighbour = road->data.to;
+
             if (!visited[neighbour]) {
                 visited[neighbour] = true;
                 parent[neighbour] = place;
                 q.enqueue(neighbour);
 
-                 if (neighbour == destination) {
-                 buildPath(parent, destination, path);
-                 delete[] visited;
-                 delete[] parent;
-                 return true;
+                if (neighbour == destination) {
+                    buildPath(parent, destination, path);
+                    delete[] visited;
+                    delete[] parent;
+                    return true;
                 }
             }
+
             road = road->next;
         }
     }
 
     bool found = visited[destination];
+
     if (found) {
         buildPath(parent, destination, path);
     }
@@ -90,24 +97,14 @@ bool bfs(Graph &graph, int source, int destination, Stack &path) {
 }
 
 // =============================================================
-// DFS: which places can we reach?
+// ITERATIVE DFS: REACHABILITY
 // =============================================================
 
-// Version 1: the function calls itself
-void dfsRecursive(Graph &graph, int place, bool visited[]) {
-    visited[place] = true;
-
-    ListNode* road = graph.firstRoadOf(place);
-    while (road != nullptr) {
-        if (!visited[road->data.to]) {
-            dfsRecursive(graph, road->data.to, visited);
-        }
-        road = road->next;
+void dfsIterative(Graph& graph, int start, bool visited[]) {
+    if (!graph.isValidPlace(start)) {
+        return;
     }
-}
 
-// Version 2: we use a stack instead
-void dfsIterative(Graph &graph, int start, bool visited[]) {
     Stack s;
     s.push(start);
 
@@ -116,34 +113,35 @@ void dfsIterative(Graph &graph, int start, bool visited[]) {
 
         if (!visited[place]) {
             visited[place] = true;
-
             ListNode* road = graph.firstRoadOf(place);
+
             while (road != nullptr) {
-                if (!visited[road->data.to]) {
-                    s.push(road->data.to);
+                int neighbour = road->data.to;
+
+                if (!visited[neighbour]) {
+                    s.push(neighbour);
                 }
+
                 road = road->next;
             }
         }
     }
 }
 
-// Can we get from a to b?
-bool isConnected(Graph &graph, int a, int b) {
+bool isConnected(Graph& graph, int a, int b) {
     if (!graph.isValidPlace(a) || !graph.isValidPlace(b)) {
         return false;
     }
 
-    bool* visited = new bool[graph.placeCount]();   // () sets all to false
-    dfsRecursive(graph, a, visited);
-    bool answer = visited[b];
+    bool* visited = new bool[graph.placeCount]();
+    dfsIterative(graph, a, visited);
 
+    bool answer = visited[b];
     delete[] visited;
     return answer;
 }
 
-// Print every place we cannot reach from "start"
-void listUnreachable(Graph &graph, int start) {
+void listUnreachable(Graph& graph, int start) {
     if (!graph.isValidPlace(start)) {
         return;
     }
@@ -161,69 +159,70 @@ void listUnreachable(Graph &graph, int start) {
 }
 
 // =============================================================
-// SHORTEST DISTANCE (backtracking)
+// DIJKSTRA: SHORTEST DISTANCE TO ALL PLACES
+// Uses a simple loop to find the smallest unvisited distance.
+// No priority queue is used.
 // =============================================================
 
+void shortestAll(Graph& graph, int source, int best[], int parent[]) {
+    int n = graph.placeCount;
+    bool* visited = new bool[n]();
 
-// =============================================================
-// SHORTEST DISTANCE (DIJKSTRA'S ALGORITHM)
-// =============================================================
-
-// Find shortest distances from source to all other places
-void shortestAll(Graph &graph, int source, int best[], int parent[]) {
-
-    // Step 1: Initialize arrays
-    for (int i = 0; i < graph.placeCount; i++) {
+    for (int i = 0; i < n; i++) {
         best[i] = INF;
         parent[i] = -1;
     }
 
-    if (!graph.isValidPlace(source)) return;
-
-    // Step 2: Min-heap
-    // Stores {distance, place ID}
-    PriorityQueue pq;
+    if (!graph.isValidPlace(source)) {
+        delete[] visited;
+        return;
+    }
 
     best[source] = 0;
-    pq.enqueue(0, source);
 
-    // Step 3: Process places
-    while (!pq.isEmpty()) {
+    for (int i = 0; i < n; i++) {
+        int smallest = INF;
+        int place = -1;
 
-        HeapItem item = pq.dequeue();
-        int currentDistance = item.distance;
-        int place = item.place;
-
-        // Ignore outdated entries
-        if (currentDistance > best[place]) {
-            continue;
+        // Find the unvisited place with the smallest known distance.
+        for (int j = 0; j < n; j++) {
+            if (graph.isValidPlace(j) &&
+                !visited[j] &&
+                best[j] < smallest) {
+                smallest = best[j];
+                place = j;
+            }
         }
 
-        // Step 4: Explore neighbouring roads
+        // No more reachable places.
+        if (place == -1) {
+            break;
+        }
+
+        visited[place] = true;
+
+        // Check every road from the selected place.
         ListNode* road = graph.firstRoadOf(place);
 
         while (road != nullptr) {
-
             int neighbour = road->data.to;
-            int newDistance = currentDistance + road->data.distance;
+            int newDistance = best[place] + road->data.distance;
 
-            // Step 5: Relaxation
-            if (newDistance < best[neighbour]) {
-
+            if (!visited[neighbour] &&
+                newDistance < best[neighbour]) {
                 best[neighbour] = newDistance;
                 parent[neighbour] = place;
-
-                pq.enqueue(newDistance, neighbour);
             }
 
             road = road->next;
         }
     }
+
+    delete[] visited;
 }
 
-// Find shortest route between two places
-int shortestRoute(Graph &graph, int source, int destination, Stack &path) {
-
+// Returns shortest distance, or INF if no route exists.
+int shortestRoute(Graph& graph, int source, int destination, Stack& path) {
     if (!graph.isValidPlace(source) ||
         !graph.isValidPlace(destination)) {
         return INF;
@@ -246,63 +245,9 @@ int shortestRoute(Graph &graph, int source, int destination, Stack &path) {
     return answer;
 }
 
-// Gives the total distance, or INF if there is no route
-int shortestRoute_dis(Graph &graph, int source, int destination, Stack &path) {
-    if (!graph.isValidPlace(source) || !graph.isValidPlace(destination)) {
-        return INF;
-    }
-
-    int* best = new int[graph.placeCount];
-    int* parent = new int[graph.placeCount];
-    shortestAll(graph, source, best, parent);
-
-    int answer = best[destination];
-    if (answer != INF) {
-        buildPath(parent, destination, path);
-    }
-
-    delete[] best;
-    delete[] parent;
-    return answer;
-}
-
 // =============================================================
-// SORTING (by distance)
+// SORT FACILITIES BY DISTANCE
 // =============================================================
-
-// Join two sorted halves: left..middle and middle+1..right
-void mergeHalves(Facility arr[], int left, int middle, int right) {
-    Facility* temp = new Facility[right - left + 1];
-    int i = left;          // left half
-    int j = middle + 1;    // right half
-    int k = 0;             // temp
-
-    while (i <= middle && j <= right) {
-        if (arr[i].distance <= arr[j].distance) {
-            temp[k] = arr[i];
-            i++;
-        } else {
-            temp[k] = arr[j];
-            j++;
-        }
-        k++;
-    }
-    while (i <= middle) {      // left-overs
-        temp[k] = arr[i];
-        i++;
-        k++;
-    }
-    while (j <= right) {
-        temp[k] = arr[j];
-        j++;
-        k++;
-    }
-
-    for (int x = 0; x < k; x++) {
-        arr[left + x] = temp[x];
-    }
-    delete[] temp;
-}
 
 void bubbleSort(Facility arr[], int n) {
     for (int pass = 0; pass < n - 1; pass++) {
@@ -316,24 +261,23 @@ void bubbleSort(Facility arr[], int n) {
     }
 }
 
-// Small list: insertion sort. Big list: merge sort.
 void sortFacilities(Facility arr[], int n) {
-    
-        bubbleSort(arr, n);
-    
+    bubbleSort(arr, n);
 }
 
-// =============================================================
-// BINARY SEARCH (on a sorted array)
-// Gives the index of the LAST facility within maxDistance, or -1
-// =============================================================
+// Finds the last index whose distance is <= maxDistance.
+// The array must already be sorted in ascending distance order.
+// Returns -1 if no facility is within the limit.
 int lastWithinDistance(Facility arr[], int low, int high, int maxDistance) {
     if (low > high) {
         return high;
     }
-    int middle = (low + high) / 2;
+
+    int middle = low + (high - low) / 2;
+
     if (arr[middle].distance <= maxDistance) {
-        return lastWithinDistance(arr, middle + 1, high, maxDistance);   // go right
+        return lastWithinDistance(arr, middle + 1, high, maxDistance);
     }
-    return lastWithinDistance(arr, low, middle - 1, maxDistance);        // go left
+
+    return lastWithinDistance(arr, low, middle - 1, maxDistance);
 }

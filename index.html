@@ -27,7 +27,22 @@ textarea{width:100%;height:120px;font:12px/1.4 ui-monospace,monospace}
 .sc{max-height:230px;overflow:auto;margin-bottom:6px}.pw{font-weight:700;text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:3px}table.cmp td:not(:first-child),table.cmp th:not(:first-child){text-align:center}
 </style></head><body>
 <header><h1>🗺️ Smart Campus Navigation System</h1>
-<p>Live visualizer of your C++ DSA project: same graph, same algorithms, same pre-built dataset. Click two places on the map to set From and To.</p></header>
+<p>Live visualizer of your C++ DSA project. Click two places on the map to set From and To. Dijkstra uses a simple array scan (no priority queue).</p></header>
+
+<section class="card" style="margin:14px 28px 0">
+ <h2 style="margin:0 0 8px;font-size:18px">Run the C++ demo in Windows CMD</h2>
+ <p class="mut">Open Command Prompt, move into your Dsa project folder, compile the demo, then run it. Repeat the compile command whenever you change a .cpp or .h file.</p>
+ <pre style="white-space:pre-wrap;overflow:auto;background:var(--bg);padding:12px;border:1px solid var(--line);border-radius:8px">cd /d D:\Dsa
+g++ -std=c++11 -Iinclude demo_load.cpp -o demo.exe
+demo.exe</pre>
+ <p class="mut">To open this browser visualizer from CMD, run <code>start index.html</code>. The C++ demo prints in CMD; the index.html visualizer runs in your browser.</p>
+ <p class="mut">If you update places.txt or roads.txt, open the <b>Graph &amp; Data</b> tab in this page and load both updated files. If you change C++ algorithms, compile and run the demo again to test the C++ code.</p>
+ <h3 style="margin:14px 0 6px;font-size:15px">Run the separate DataLoader demo</h3>
+ <pre style="white-space:pre-wrap;overflow:auto;background:var(--bg);padding:12px;border:1px solid var(--line);border-radius:8px">cd /d D:\Dsa
+g++ -std=c++11 -Iinclude "include\Data loader\demo_load.cpp" -o loader_demo.exe
+loader_demo.exe</pre>
+</section>
+
 <main>
 <section class="card"><div class="bar">
 <label>From<select id="f"></select></label><label>To<select id="t"></select></label>
@@ -642,22 +657,54 @@ function bfs(s,t){const n=G.places.length,par=Array(n).fill(-1),vis=Array(n).fil
  if(s==t)return{path:[s],order};
  while(q.length){const p=q.shift();for(const e of G.adj[p])if(!vis[e.to]){vis[e.to]=true;par[e.to]=p;order.push(e.to);q.push(e.to);if(e.to==t)return{path:rebuild(par,t),order}}}
  return{path:null,order}}
-function dijkstra(s){const n=G.places.length,best=Array(n).fill(INF),par=Array(n).fill(-1),order=[],h=[];
- const push=x=>{h.push(x);let i=h.length-1;while(i&&h[i][0]<h[(i-1)>>1][0]){[h[i],h[(i-1)>>1]]=[h[(i-1)>>1],h[i]];i=(i-1)>>1}},
- pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m==i)break;[h[i],h[m]]=[h[m],h[i]];i=m}}return top};
- best[s]=0;push([0,s]);
- while(h.length){const[d,p]=pop();if(d>best[p])continue;order.push(p);for(const e of G.adj[p]){const nd=d+e.d;if(nd<best[e.to]){best[e.to]=nd;par[e.to]=p;push([nd,e.to])}}}
- return{best,par,order}}
+function dijkstra(s){
+ const n=G.places.length;
+ const best=Array(n).fill(INF);
+ const par=Array(n).fill(-1);
+ const order=[];
+ const vis=Array(n).fill(false);
+
+ best[s]=0;
+
+ // Same as the C++ version: select the smallest unvisited distance by scanning the array.
+ for(let i=0;i<n;i++){
+  let smallest=INF,place=-1;
+
+  for(let j=0;j<n;j++){
+   if(valid(j)&&!vis[j]&&best[j]<smallest){
+    smallest=best[j];
+    place=j;
+   }
+  }
+
+  if(place==-1)break;
+
+  vis[place]=true;
+  order.push(place);
+
+  for(const e of G.adj[place]){
+   const newDistance=best[place]+e.d;
+
+   if(!vis[e.to]&&newDistance<best[e.to]){
+    best[e.to]=newDistance;
+    par[e.to]=place;
+   }
+  }
+ }
+
+ return{best,par,order}
+}
 const cost=p=>p?p.slice(1).reduce((a,v,i)=>a+G.adj[p[i]].find(e=>e.to==v).d,0):0;
-function dfsRec(s){const vis=new Set(),order=[];(function go(p){vis.add(p);order.push(p);for(const e of G.adj[p])if(!vis.has(e.to))go(e.to)})(s);return order}
 function dfsIter(s){const vis=new Set(),order=[],st=[s];while(st.length){const p=st.pop();if(!vis.has(p)){vis.add(p);order.push(p);for(const e of G.adj[p])if(!vis.has(e.to))st.push(e.to)}}return order}
-const isConnected=(a,b)=>valid(a)&&valid(b)&&dfsRec(a).includes(b);
+const isConnected=(a,b)=>valid(a)&&valid(b)&&dfsIter(a).includes(b);
 const unreachable=s=>{const v=new Set(dfsIter(s));return G.places.filter(p=>p.active&&!v.has(p.id)).map(p=>p.id)};
 let cmp=0;const le=(a,b)=>(cmp++,a.distance<=b.distance),gt=(a,b)=>(cmp++,a.distance>b.distance);
-function insertion(a){for(let i=1;i<a.length;i++){const it=a[i];let j=i-1;while(j>=0&&gt(a[j],it)){a[j+1]=a[j];j--}a[j+1]=it}return a}
-function bubble(a){for(let p=0;p<a.length-1;p++)for(let i=0;i<a.length-1-p;i++)if(gt(a[i],a[i+1]))[a[i],a[i+1]]=[a[i+1],a[i]];return a}
-function merge(a,l=0,r=a.length-1){if(l>=r)return a;const m=(l+r)>>1;merge(a,l,m);merge(a,m+1,r);const t=[];let i=l,j=m+1;
- while(i<=m&&j<=r)t.push(le(a[i],a[j])?a[i++]:a[j++]);while(i<=m)t.push(a[i++]);while(j<=r)t.push(a[j++]);t.forEach((v,k)=>a[l+k]=v);return a}
+function bubble(a){
+ for(let p=0;p<a.length-1;p++)
+  for(let i=0;i<a.length-1-p;i++)
+   if(gt(a[i],a[i+1]))[a[i],a[i+1]]=[a[i+1],a[i]];
+ return a
+}
 const lastWithin=(a,lo,hi,max)=>{if(lo>hi)return hi;const m=(lo+hi)>>1;return a[m].distance<=max?lastWithin(a,m+1,hi,max):lastWithin(a,lo,m-1,max)};
 /*UI*/
 const $=s=>document.querySelector(s);let f=0,t=8,tab='routes',tm='bfs',ftype='hospital',falgo='auto',fmax=2500,clicks=0,drag={m:0},vb={x:0,y:0,w:940,h:590},B=vb,hl={paths:[],badge:{},ring:new Set(),red:new Set()};const M=$('#map');
@@ -689,8 +736,8 @@ function findDiff(rand){const a=act().map(p=>p.id);
   for(const x of order){if(x==s||d.best[x]>=INF)continue;const r=bfs(s,x).path,dp=rebuild(d.par,x);if(cost(r)>d.best[x]&&dp.length>r.length&&r.length>=4){f=s;t=x;return}}}}
 function ctl(){const T=[...new Set(act().map(p=>p.type))];
  $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';ctl();render()">${v}</button>`).join('');
- $('#ctl').innerHTML=tab=='trav'?['bfs:BFS','rec:DFS (recursive)','iter:DFS (stack)'].map(x=>{const[k,v]=x.split(':');return`<button class="${k==tm?'on':''}" onclick="tm='${k}';ctl();render()">${v}</button>`}).join(''):
- tab=='fac'?`<label>Facility type<select onchange="ftype=this.value;render()">${T.map(x=>opt(x,x,ftype)).join('')}</select></label><label>Sort<select onchange="falgo=this.value;render()">${[['auto','Auto (≤10 insertion, else merge)'],['insertion','Insertion'],['merge','Merge'],['bubble','Bubble']].map(x=>opt(x[0],x[1],falgo)).join('')}</select></label><label>Max distance: <b id="fm">${fmax}</b> m<input type="range" min="0" max="8000" step="100" value="${fmax}" oninput="fmax=+this.value;$('#fm').textContent=fmax;render()"></label>`:''}
+ $('#ctl').innerHTML=tab=='trav'?['bfs:BFS','iter:DFS (stack)'].map(x=>{const[k,v]=x.split(':');return`<button class="${k==tm?'on':''}" onclick="tm='${k}';ctl();render()">${v}</button>`}).join(''):
+ tab=='fac'?`<label>Facility type<select onchange="ftype=this.value;render()">${T.map(x=>opt(x,x,ftype)).join('')}</select></label><label>Sort<select disabled><option>Bubble sort (C++ implementation)</option></select></label><label>Max distance: <b id="fm">${fmax}</b> m<input type="range" min="0" max="8000" step="100" value="${fmax}" oninput="fmax=+this.value;$('#fm').textContent=fmax;render()"></label>`:''}
 function render(){hl={paths:[],badge:{},ring:new Set(),red:new Set()};let h='';
  $('#stats').textContent=`${act().length} places · ${G.adj.reduce((a,l)=>a+l.length,0)/2} roads`;
  if(tab=='routes'){const b=bfs(f,t),d=dijkstra(f),dp=d.best[t]<INF?rebuild(d.par,t):null;hl.paths=[{p:b.path,c:'bfs'},{p:dp,c:'dj'}];
@@ -701,16 +748,16 @@ function render(){hl={paths:[],badge:{},ring:new Set(),red:new Set()};let h='';
   <h3>${tag('bfs','BFS')} Fewest stops</h3><div class="sc">${names(b.path)}</div><h3>${tag('dj','Dijkstra')} Shortest distance</h3><div class="sc">${names(dp)}</div>`:''}
   <p class="mut">From ${nm(f)}: of ${n} reachable places, BFS is longer in metres for <b>${dm}</b> (${n?Math.round(100*dm/n):0}%).</p>
   <p><button onclick="findDiff(true);fillSel();render()">🎲 Find another pair that differs</button></p>
-  <p class="mut">Structures: queue (BFS), min-heap (Dijkstra), parent array + stack to rebuild the route.</p>`}
-  if(tab=='trav'){const o=tm=='bfs'?bfs(f,-1).order:tm=='rec'?dfsRec(f):dfsIter(f);o.forEach((i,k)=>hl.badge[i]=k+1);
-  h=`<h3>Visit order from ${nm(f)}</h3><div class="sc">${names(o)}</div><p class="mut">${tm=='bfs'?'Queue: level by level, nearest roads first.':tm=='rec'?'Recursion: goes deep first, backtracks when stuck.':'Explicit stack: same idea as recursion, no function calls.'} ${o.length} place(s) reached.</p>`}
+  <p class="mut">Structures: queue (BFS), visited array + linear scan (Dijkstra), parent array + stack to rebuild the route.</p>`}
+  if(tab=='trav'){const o=tm=='bfs'?bfs(f,-1).order:dfsIter(f);o.forEach((i,k)=>hl.badge[i]=k+1);
+  h=`<h3>Visit order from ${nm(f)}</h3><div class="sc">${names(o)}</div><p class="mut">${tm=='bfs'?'Queue: level by level, nearest roads first.':'Explicit stack: goes deep first, backtracks when stuck.'} ${o.length} place(s) reached.</p>`}
  if(tab=='reach'){const c=isConnected(f,t),u=unreachable(f);u.forEach(i=>hl.red.add(i));
-  h=`<h3>Is ${nm(t)} reachable from ${nm(f)}?</h3><p>${c?'✅ Yes, connected':'❌ No, no road path exists'}</p><h3>Unreachable from ${nm(f)}</h3><p>${u.length?names(u):'Every active place is reachable.'}</p><p class="mut">Uses recursive DFS for isConnected and iterative DFS for listUnreachable.</p>`}
+  h=`<h3>Is ${nm(t)} reachable from ${nm(f)}?</h3><p>${c?'✅ Yes, connected':'❌ No, no road path exists'}</p><h3>Unreachable from ${nm(f)}</h3><p>${u.length?names(u):'Every active place is reachable.'}</p><p class="mut">Both checks use iterative DFS with a stack.</p>`}
  if(tab=='fac'){const d=dijkstra(f);let a=act().filter(p=>p.type==ftype&&d.best[p.id]<INF).map(p=>({id:p.id,distance:d.best[p.id]}));
-  cmp=0;const algo=falgo=='auto'?(a.length<=10?'insertion':'merge'):falgo;a=({insertion,merge,bubble})[algo](a);const k=lastWithin(a,0,a.length-1,fmax);
+  cmp=0;const algo='bubble';a=bubble(a);const k=lastWithin(a,0,a.length-1,fmax);
   a.forEach((x,i)=>{hl.badge[x.id]=i+1;if(i<=k)hl.ring.add(x.id)});
   h=`<h3>${ftype}s by distance from ${nm(f)}</h3><div class="sc"><table><tr><th>#</th><th>Place</th><th>Distance</th></tr>${a.map((x,i)=>`<tr class="${i>k?'dim':''}"><td>${i+1}</td><td>${nm(x.id)}</td><td>${x.distance} m</td></tr>`).join('')||'<tr><td colspan=3>None reachable</td></tr>'}</table></div>
-  <p>Binary search → last within ${fmax} m: <b>index ${k}</b> ${k<0?'(none)':'('+nm(a[k].id)+')'}</p><p class="mut">${algo} sort used ${cmp} comparisons for ${a.length} item(s). Dimmed rows are beyond the limit.</p>`}
+  <p>Binary search → last within ${fmax} m: <b>index ${k}</b> ${k<0?'(none)':'('+nm(a[k].id)+')'}</p><p class="mut">Bubble sort used ${cmp} comparisons for ${a.length} item(s). Dimmed rows are beyond the limit.</p>`}
  if(tab=='graph'){h=`<h3>Adjacency list (linked list per place)</h3><div class="sc" style="max-height:300px">${act().map(p=>`<div style="font-size:13px;margin:3px 0"><b>[${p.id}] ${p.name}</b> → ${G.adj[p.id].map(e=>`<span class="node">${e.to}, ${e.d}m</span>`).join(' → ')||'<i>isolated</i>'} → null</div>`).join('')}</div>
   <h3>Dataset</h3><label>places.txt<textarea id="tp">${DATA.places}</textarea></label><label>roads.txt<textarea id="tr">${DATA.roads}</textarea></label>
   <p><button onclick="reload($('#tp').value,$('#tr').value)">Load into graph</button> <label style="display:inline-flex">…or open files<input type="file" multiple accept=".txt" onchange="files(this.files)"></label></p><p class="mut" id="log">${G.log.join('<br>')}</p>`}

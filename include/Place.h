@@ -19,12 +19,6 @@ struct Edge       //one road
     int distance; //in meters
 };
 
-struct User
-{
-    string username;
-    string password;
-    string role;        //admin or commuter
-};
 
 
 #endif

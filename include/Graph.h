@@ -37,7 +37,7 @@ public:
         for (int i = 0; i < placeCount; i++) {
             newPlaces[i] = places[i];
             newRoads[i].head = roads[i].head;   // hand over the list
-            roads[i].head = nullptr;            // so it is not deleted below
+            roads[i].head = nullptr;            
         }
 
         delete[] places;
@@ -47,8 +47,7 @@ public:
         capacity = newCapacity;
     }
 
-    // ---------- PLACES ----------
-
+    
     // Add a place with the next free id
     int addPlace(string name, string type) {
         int id = placeCount;
@@ -118,7 +117,7 @@ public:
         return total;
     }
 
-    // ---------- ROADS ----------
+    
 
     // Gives "" if the road is allowed, otherwise the reason
     string checkRoad(int a, int b, int distance) {

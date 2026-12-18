@@ -2,9 +2,11 @@
 // Loads the pre-built campus dataset into your existing Graph.
 // Uses only Graph.h / Place.h from ../Dsa/include (nothing there is changed).
 #include <fstream>
+#include <iostream>
+#include <cstdlib>
 #include <sstream>
 #include <string>
-#include "Graph.h"
+#include "../Graph.h"
 using namespace std;
 
 struct LoadReport {
