@@ -150,11 +150,9 @@ void listUnreachable(Graph& graph, int start) {
     delete[] visited;
 }
 
-// =============================================================
+
 // DIJKSTRA: SHORTEST DISTANCE TO ALL PLACES
-// Uses a simple loop to find the smallest unvisited distance.
-// No priority queue is used.
-// =============================================================
+
 
 void shortestAll(Graph& graph, int source, int best[], int parent[]) {
     int n = graph.placeCount;
@@ -241,21 +239,48 @@ int shortestRoute(Graph& graph, int source, int destination, Stack& path) {
 // SORT FACILITIES BY DISTANCE
 // =============================================================
 
-void bubbleSort(Facility arr[], int n) {
-    for (int pass = 0; pass < n - 1; pass++) {
-        for (int i = 0; i < n - 1 - pass; i++) {
-            if (arr[i].distance > arr[i + 1].distance) {
-                Facility temp = arr[i];
-                arr[i] = arr[i + 1];
-                arr[i + 1] = temp;
-            }
+// Join two sorted halves: [left..mid] and [mid+1..right]
+void merge(Facility arr[], int left, int mid, int right) {
+    Facility* temp = new Facility[right - left + 1];
+
+    int i = left;      // position in left half
+    int j = mid + 1;   // position in right half
+    int k = 0;         // position in temp
+
+    while (i <= mid && j <= right) {
+        if (arr[i].distance <= arr[j].distance) {
+            temp[k++] = arr[i++];
+        } else {
+            temp[k++] = arr[j++];
         }
     }
+
+    while (i <= mid)   temp[k++] = arr[i++];   // leftovers on the left
+    while (j <= right) temp[k++] = arr[j++];   // leftovers on the right
+
+    for (int x = 0; x < k; x++) {
+        arr[left + x] = temp[x];
+    }
+
+    delete[] temp;
+}
+
+void mergeSort(Facility arr[], int left, int right) {
+    if (left >= right) {
+        return;            // 0 or 1 item is already sorted
+    }
+
+    int mid = left + (right - left) / 2;
+
+    mergeSort(arr, left, mid);
+    mergeSort(arr, mid + 1, right);
+    merge(arr, left, mid, right);
 }
 
 void sortFacilities(Facility arr[], int n) {
-    bubbleSort(arr, n);
+    mergeSort(arr, 0, n - 1);
 }
+
 
 // Finds the last index whose distance is <= maxDistance.
 // The array must already be sorted in ascending distance order.
