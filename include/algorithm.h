@@ -85,15 +85,7 @@ bool bfs(Graph& graph, int source, int destination, Stack& path) {
         }
     }
 
-    bool found = visited[destination];
-
-    if (found) {
-        buildPath(parent, destination, path);
-    }
-
-    delete[] visited;
-    delete[] parent;
-    return found;
+   
 }
 
 // =============================================================
